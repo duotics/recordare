@@ -13,7 +13,9 @@
     "node": ">=22.13"
   },
   "scripts": {
-    "test": "node --test --test-concurrency=4 \"test/**/*.test.js\"",
+    "test": "npm run -s test:nucleo && npm run -s test:interfaz",
+    "test:nucleo": "node --test --test-concurrency=4 \"test/nucleo/*.test.js\" \"test/principal/*.test.js\"",
+    "test:interfaz": "node --test --test-concurrency=4 \"test/presentacion/*.test.js\" \"test/paneles/*.test.js\"",
     "win": "node scripts/win.mjs abrir",
     "win:pruebas": "node scripts/win.mjs pruebas",
     "win:captura": "node scripts/win.mjs captura",

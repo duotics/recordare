@@ -23,7 +23,7 @@ async function abrir(nombre, ajustes, { limpiar = true } = {}) {
 const base = { configurado: true, carpetas: [{ ruta: path.join(MUESTRAS, 'fotos'), subcarpetas: true }], segundos: 3, plantilla: 'completa', transicion: 'fundido', video: { sonido: false, maximoSegundos: 3 }, musica: { activa: true, carpeta: path.join(MUESTRAS, 'musica') }, ventana: { alAbrir: 'ventana', pantallaEncendida: false } };
 
 async function primeraVez() {
-  const a = await abrir('primera', null); await a.pag.waitForSelector('#paneles button', { timeout: 10_000 }); await espera(900); await a.foto('asistente');
+  const a = await abrir('primera', null); await a.pag.waitForSelector('#paneles button:visible', { timeout: 10_000 }); await espera(900); await a.foto('asistente');
   ver('primera vez: aparece el asistente', (await a.pag.locator('#paneles').innerText()).trim().length > 20);
   ver('primera vez: sin errores', a.errores.length === 0, a.errores.slice(0, 3)); ver('primera vez: cierra sola', await a.cerrar());
 }
