@@ -52,12 +52,17 @@ export async function crearNucleo({ rutaBd, carpetaCache, azar = Math.random, ah
 
   /** Una foto de la nube que se corta a media descarga parece dañada. Si el disco no la entrega entera, no se culpa al archivo. */
   async function confirmarLectura(f) {
+    let reloj;
     try {
-      await leerEntero(f.ruta, f.tipo === 'video' ? 8 * 1024 * 1024 : Infinity);
+      // Con límite: una unidad de red colgada dejaría a preparar() sin responder y la presentación quieta.
+      await Promise.race([leerEntero(f.ruta, f.tipo === 'video' ? 8 * 1024 * 1024 : Infinity),
+        new Promise((_, mal) => { reloj = setTimeout(mal, limiteMs); })]);
     } catch {
       if (cerrado) return;
       q('UPDATE archivos SET apartado = NULL, detalle = NULL, desde = NULL, intentos = 0, espera = ? WHERE id = ? AND apartado IS NOT NULL')
         .run(ahora().getTime() + ESPERA_SIN_ACCESO, f.id);
+    } finally {
+      clearTimeout(reloj);
     }
   }
 
