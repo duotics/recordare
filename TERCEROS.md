@@ -11,6 +11,7 @@ Para convertir los videos y las TIFF que la app no puede abrir sola. Va como pro
 - Código fuente exacto: <https://github.com/FFmpeg/FFmpeg/tree/945159fc5ba05803b630b64bfe62ace6d50b85ad>
 - Cómo se compiló, y las bibliotecas que incluye: <https://github.com/BtbN/FFmpeg-Builds/tree/autobuild-2026-11-30-12-45>
 - Binario de origen: `ffmpeg-n8.1.3-1018-g945159fc5b-win64-lgpl-shared-8.1.zip` de esa publicación, SHA-256 `ee25bbe9f737686b2184ff119cada3f3db3371e73d9a5839c63feaee84537d4e`. De él solo se toman `ffmpeg.exe`, `ffprobe.exe`, las DLL y la licencia, sin modificarlos (`scripts/ffmpeg.mjs`).
+- Copia de ese binario y de su código fuente, por si dejan de estar allí: <https://github.com/duotics/recordare/releases/tag/ffmpeg-8.1.3>
 
 FFmpeg es una marca de Fabrice Bellard. Recordare no está afiliado al proyecto FFmpeg.
 
