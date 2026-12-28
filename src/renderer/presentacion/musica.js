@@ -16,6 +16,7 @@ export function crearMusica({ puente, tiempos, azar = Math.random }) {
   let videoSonando = false;
   let atenuacion = 1;
   let reloj = 0;
+  let mirado = 0;
   let version = 0;
   let destruida = false;
 
@@ -69,7 +70,7 @@ export function crearMusica({ puente, tiempos, azar = Math.random }) {
   }
 
   function arrancar(voz) {
-    voz.avance = performance.now();
+    voz.avance = mirado = performance.now();
     voz.audio.play().catch((e) => { if (e.name === 'NotSupportedError') romper(voz); });
   }
 
@@ -87,6 +88,9 @@ export function crearMusica({ puente, tiempos, azar = Math.random }) {
     voz.nivel = Math.min(1, voz.nivel + paso);
     volumen(voz);
     const { currentTime: t, duration: d } = voz.audio;
+    // tras suspender el equipo el reloj salta: la pista no está rota
+    if (ahora - mirado > tiempos.videoSinDatos / 3) voz.avance = ahora;
+    mirado = ahora;
     if (t !== voz.ultimo) { voz.ultimo = t; voz.avance = ahora; }
     else if (ahora - voz.avance > tiempos.videoSinDatos) return romper(voz);
     // empalme: la siguiente entra antes de que esta acabe

@@ -9,6 +9,7 @@ export function controlarVideo(medio, { tiempos, ajustes, silenciado, alTerminar
   let fin = false;
   let ultimo = -1;
   let avance = 0;
+  let mirado = 0;
   let inicio = performance.now(); // de la reproducción en curso
   let otraVez = 0;
 
@@ -37,6 +38,9 @@ export function controlarVideo(medio, { tiempos, ajustes, silenciado, alTerminar
 
   function vigilar() {
     const ahora = performance.now();
+    // tras suspender el equipo el reloj salta: eso no es un video detenido
+    if (ahora - mirado > tiempos.videoDetenido / 2) avance = ahora;
+    mirado = ahora;
     if (video.currentTime !== ultimo) { ultimo = video.currentTime; avance = ahora; }
     else if (ahora - avance >= tiempos.videoDetenido) return fallar('tiempo', 'El video se quedó detenido');
     const maximo = ajustes().video.maximoSegundos;
@@ -54,7 +58,7 @@ export function controlarVideo(medio, { tiempos, ajustes, silenciado, alTerminar
       if (fin) return;
       quieroSonar = true;
       api.ajustar();
-      avance = performance.now();
+      avance = mirado = performance.now();
       ultimo = video.currentTime;
       reloj ||= setInterval(vigilar, Math.min(250, tiempos.videoDetenido / 8));
       video.play().catch((e) => {
