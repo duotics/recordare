@@ -14,7 +14,8 @@ const INTENTOS_DE_TIEMPO = 3;
 
 const elemento = (f) => ({
   id: f.id, tipo: f.tipo, url: `medio://archivo/${f.id}`, nombre: f.nombre, carpeta: f.carpeta,
-  tomada: f.tomada || null, ancho: f.ancho, alto: f.alto,
+  // la fecha de modificación solo ordena: no se enseña
+  tomada: (f.fechada && f.tomada) || null, ancho: f.ancho, alto: f.alto,
   favorita: Boolean(f.favorita), vistas: f.vistas, ultimaVista: f.ultima_vista,
 });
 const tope = (n, defecto = 100) => (Number.isFinite(n) && n >= 0 ? Math.floor(n) : defecto);

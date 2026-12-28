@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fechaDeNombre } from '../../src/main/nucleo/fechas.js';
@@ -179,13 +180,16 @@ test('fecha provisional desde el nombre, solo si es una fecha real', () => {
   for (const [nombre, fecha] of Object.entries(casos)) assert.equal(fechaDeNombre(nombre, hoy), fecha, nombre);
 });
 
-test('sin fecha en el nombre vale la de modificación', async (t) => {
+test('sin fecha en el nombre, la de modificación ordena pero no se enseña', async (t) => {
   const b = banco(t);
   const ruta = b.crear('DSC_0001.jpg');
   const fecha = new Date(2019, 4, 6, 7, 8, 9);
   fs.utimesSync(ruta, fecha, fecha);
   const n = await b.listo();
-  assert.equal(disponibles(n)[0].tomada, '2019-05-06T07:08:09');
+  assert.equal(disponibles(n)[0].tomada, null);
+  const bd = new DatabaseSync(b.rutaBd);
+  assert.equal(bd.prepare('SELECT tomada FROM archivos').get().tomada, '2019-05-06T07:08:09');
+  bd.close();
 });
 
 test('una unidad que no resuelve rutas reales (nube, virtual) se escanea igual', async (t) => {

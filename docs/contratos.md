@@ -29,7 +29,7 @@ Dos tareas nunca comparten un archivo. No hacer commits: los hace el orquestador
 { id: 123, tipo: 'foto' | 'video',
   url: 'medio://archivo/123',      // la sirve el proceso principal; admite rangos para video
   nombre: 'IMG_2031.jpg', carpeta: 'Playa 2024',   // solo el nombre de la carpeta, no la ruta
-  tomada: '2024-08-10T15:22:00' | null,            // hora local, sin zona
+  tomada: '2024-08-10T15:22:00' | null,            // hora local, sin zona; null si no viene del EXIF ni del nombre
   ancho: 4032 | null, alto: 3024 | null,           // ya con la rotación EXIF aplicada
   favorita: false, vistas: 0, ultimaVista: '2026-12-28T16:00:00.000Z' | null }
 ```

@@ -191,7 +191,7 @@ export function crearSeleccion({ almacen, azar, ahora }) {
       if (margen === 0 && mes === 1 && dia === 28 && new Date(hoy.getFullYear(), 1, 29).getMonth() !== 1) dias.push('02-29');
       const datos = [JSON.stringify(dias), tope];
       const hay = tipos.reduce((s, t) => s + q(`SELECT COUNT(*) AS n FROM archivos INDEXED BY i_mmdd
-        WHERE listo = 1 AND tipo = ? AND mmdd IN (SELECT value FROM json_each(?)) AND tomada <> '' AND tomada < ?`).get(t, ...datos).n, 0);
+        WHERE listo = 1 AND tipo = ? AND mmdd IN (SELECT value FROM json_each(?)) AND fechada = 1 AND tomada < ?`).get(t, ...datos).n, 0);
       if (hay) filtro = datos;
       if (hay >= MINIMO_RECUERDOS) break;
     }
@@ -204,7 +204,7 @@ export function crearSeleccion({ almacen, azar, ahora }) {
       const vuelta = almacen.vuelta();
       const azarPropio = 'turno - CAST(turno AS INTEGER)';
       const lista = c.tipos.flatMap((t) => q(`SELECT * FROM archivos INDEXED BY i_mmdd
-          WHERE listo = 1 AND tipo = ? AND mmdd IN (SELECT value FROM json_each(?)) AND tomada <> '' AND tomada < ?
+          WHERE listo = 1 AND tipo = ? AND mmdd IN (SELECT value FROM json_each(?)) AND fechada = 1 AND tomada < ?
           AND turno < ? AND ${NO_EN} ORDER BY vistas, ${azarPropio} LIMIT ?`)
         .all(t, ...filtro, c.repetir ? 1e15 : vuelta + 1, json(c.excluidos), c.n + CANDIDATAS))
         .sort((a, b) => a.vistas - b.vistas || (a.turno % 1) - (b.turno % 1));

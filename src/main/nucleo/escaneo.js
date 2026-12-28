@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { dentroDe, ignorado, tipoDe } from './archivos.js';
-import { fechaProvisional } from './fechas.js';
+import { fechaDeNombre, fechaProvisional } from './fechas.js';
 
 const LOTE = 500;
 const A_LA_VEZ = 64;
@@ -44,18 +44,19 @@ export function crearEscaneo({ almacen, clave, azar, ahora }) {
       for (const f of encontrados) {
         const previa = previas.get(f.clave);
         const tomada = () => fechaProvisional(f.nombre, f.mtime, hoy);
+        const fechada = () => (fechaDeNombre(f.nombre, hoy) ? 1 : 0);
         if (!previa) {
-          q(`INSERT OR IGNORE INTO archivos (ruta, clave, dir, nombre, carpeta, tipo, tamano, mtime, tomada, turno, paso)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-            .run(f.ruta, f.clave, dir, f.nombre, carpeta, tipoDe(f.nombre), f.tamano, f.mtime, tomada(), vuelta + azar(), pase);
+          q(`INSERT OR IGNORE INTO archivos (ruta, clave, dir, nombre, carpeta, tipo, tamano, mtime, tomada, fechada, turno, paso)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+            .run(f.ruta, f.clave, dir, f.nombre, carpeta, tipoDe(f.nombre), f.tamano, f.mtime, tomada(), fechada(), vuelta + azar(), pase);
           resumen.nuevas++;
           continue;
         }
         const cambio = previa.tamano !== f.tamano || previa.mtime !== f.mtime;
         const vuelve = !previa.presente || !previa.activo;
         if (cambio) {
-          q(`UPDATE archivos SET tamano = ?, mtime = ?, tomada = ?, ancho = NULL, alto = NULL, mime = NULL, convertido = NULL,
-             apartado = NULL, detalle = NULL, desde = NULL, intentos = 0 WHERE id = ?`).run(f.tamano, f.mtime, tomada(), previa.id);
+          q(`UPDATE archivos SET tamano = ?, mtime = ?, tomada = ?, fechada = ?, ancho = NULL, alto = NULL, mime = NULL, convertido = NULL,
+             apartado = NULL, detalle = NULL, desde = NULL, intentos = 0 WHERE id = ?`).run(f.tamano, f.mtime, tomada(), fechada(), previa.id);
           resumen.cambiadas++;
         }
         if (vuelve) resumen.nuevas++;

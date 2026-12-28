@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { fechaDeNombre, fechaLocal } from './fechas.js';
 
 // Invariantes: turno >= vuelta actual (pendiente si turno < vuelta+1) y paso >= pase actual (pendiente si paso = pase).
 const MIGRACIONES = [`
@@ -62,21 +63,42 @@ const MIGRACIONES = [`
   CREATE INDEX i_historial_dia ON historial (dia);
 
   CREATE TABLE estado (clave TEXT PRIMARY KEY, valor TEXT NOT NULL);
-`];
+`, marcarFechasFiables];
 
-function migrar(bd) {
+// «fechada» = «tomada» viene del EXIF o del nombre; si no, es la de modificación y solo sirve para ordenar.
+// Con DEFAULT para que la versión 0.1.0 pueda seguir insertando sobre esta base.
+function marcarFechasFiables(bd, ahora) {
+  bd.exec('ALTER TABLE archivos ADD COLUMN fechada INTEGER NOT NULL DEFAULT 0');
+  const marcar = bd.prepare('UPDATE archivos SET fechada = 1 WHERE id = ?');
+  // La versión 1 no guardó el origen: si no coincide con la de modificación, vino del EXIF.
+  for (const f of bd.prepare("SELECT id, nombre, mtime, tomada FROM archivos WHERE tomada <> ''").all()) {
+    if (f.tomada !== fechaLocal(new Date(f.mtime)) || f.tomada === fechaDeNombre(f.nombre, ahora)) marcar.run(f.id);
+  }
+  // Las HEIC dudosas se vuelven a convertir: solo así se relee su EXIF.
+  bd.exec('UPDATE archivos SET convertido = NULL WHERE fechada = 0 AND convertido IS NOT NULL');
+}
+
+function migrar(bd, ahora) {
   const { user_version: version } = bd.prepare('PRAGMA user_version').get();
   for (let v = version; v < MIGRACIONES.length; v++) {
-    bd.exec(`BEGIN; ${MIGRACIONES[v]}; PRAGMA user_version = ${v + 1}; COMMIT;`);
+    const paso = MIGRACIONES[v];
+    bd.exec('BEGIN');
+    try {
+      if (typeof paso === 'function') paso(bd, ahora); else bd.exec(paso);
+      bd.exec(`PRAGMA user_version = ${v + 1}; COMMIT;`);
+    } catch (e) {
+      bd.exec('ROLLBACK');
+      throw e;
+    }
   }
 }
 
-function abrir(ruta) {
+function abrir(ruta, ahora) {
   const bd = new DatabaseSync(ruta);
   try {
     bd.exec('PRAGMA busy_timeout = 3000; PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;');
     if (bd.prepare('PRAGMA quick_check(1)').get().quick_check !== 'ok') throw Object.assign(new Error('Base dañada'), { errcode: 11 });
-    migrar(bd);
+    migrar(bd, ahora);
     return bd;
   } catch (e) {
     try { bd.close(); } catch { /* ya no importa */ }
@@ -89,14 +111,14 @@ const estaDanada = (e) => [11, 26].includes(e.errcode & 0xff); // SQLITE_CORRUPT
 export function abrirBd(ruta, ahora) {
   if (ruta !== ':memory:') fs.mkdirSync(path.dirname(ruta), { recursive: true });
   try {
-    return abrir(ruta);
+    return abrir(ruta, ahora());
   } catch (e) {
     if (!estaDanada(e)) throw e;
     const sello = ahora().toISOString().replace(/[:.]/g, '-');
     for (const cola of ['', '-wal', '-shm']) {
       if (fs.existsSync(ruta + cola)) fs.renameSync(ruta + cola, `${ruta}.danada-${sello}${cola}`);
     }
-    return abrir(ruta);
+    return abrir(ruta, ahora());
   }
 }
 

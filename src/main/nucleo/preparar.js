@@ -5,7 +5,7 @@ import path from 'node:path';
 import exifr from 'exifr';
 import { extension, identificar, medidas, mimeDe } from './archivos.js';
 import { estaCompleta } from './completa.js';
-import { fechaDeExif, fechaProvisional } from './fechas.js';
+import { fechaDeExif, fechaDeNombre, fechaProvisional } from './fechas.js';
 import { crearConversorHeic } from './heic.js';
 
 const CABECERA = 512 * 1024;
@@ -107,9 +107,9 @@ export function crearPreparacion({ almacen, carpetaCache, ahora, limiteMs, topeC
 
     const tamano = st.size, mtime = Math.floor(st.mtimeMs);
     if (tamano !== f.tamano || mtime !== f.mtime) {
-      q(`UPDATE archivos SET tamano = ?, mtime = ?, tomada = ?, ancho = NULL, alto = NULL, mime = NULL, convertido = NULL,
+      q(`UPDATE archivos SET tamano = ?, mtime = ?, tomada = ?, fechada = ?, ancho = NULL, alto = NULL, mime = NULL, convertido = NULL,
          apartado = NULL, detalle = NULL, desde = NULL, intentos = 0 WHERE id = ?`)
-        .run(tamano, mtime, fechaProvisional(f.nombre, mtime, ahora()), id);
+        .run(tamano, mtime, fechaProvisional(f.nombre, mtime, ahora()), fechaDeNombre(f.nombre, ahora()) ? 1 : 0, id);
       f = fila(id);
     }
     if (tamano === 0) return fallar('danado', 'El archivo está vacío');
@@ -131,9 +131,9 @@ export function crearPreparacion({ almacen, carpetaCache, ahora, limiteMs, topeC
       datos = await datosDeImagen(cabecera, mime);
       if (cerrado()) return null;
     }
-    const tomada = fechaDeExif(datos.fecha, ahora()) ?? f.tomada;
-    q('UPDATE archivos SET mime = ?, convertido = ?, ancho = ?, alto = ?, tomada = ?, espera = NULL WHERE id = ?')
-      .run(mime, convertido, datos.ancho, datos.alto, tomada, id);
+    const deExif = fechaDeExif(datos.fecha, ahora());
+    q('UPDATE archivos SET mime = ?, convertido = ?, ancho = ?, alto = ?, tomada = ?, fechada = ?, espera = NULL WHERE id = ?')
+      .run(mime, convertido, datos.ancho, datos.alto, deExif ?? f.tomada, deExif ? 1 : f.fechada, id);
     return fila(id);
   }
 
