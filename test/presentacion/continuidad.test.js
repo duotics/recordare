@@ -180,3 +180,14 @@ test('30 malos seguidos con una foto en pantalla: se queda, sin aviso ni hueco, 
     assert.equal(await p.evaluate(() => window.huecos.malos), 0);
   } finally { await p.unroute('**/medio/archivo/*'); }
 });
+
+test('una foto enorme que Chromium no abre se anota como «formato», no como dañada', { timeout: 30000 }, async () => {
+  await b.abrir({ tiempos: RAPIDO, lista: ['texto.jpg', SANA], iniciar: false });
+  await p.evaluate(() => {
+    const preparar = window.evocario.presentacion.preparar;
+    window.evocario.presentacion.preparar = async (id) => ({ ...(await preparar(id)), ancho: 20000, alto: 20000 });
+    window.presentacion.iniciar();
+  });
+  await p.waitForFunction(() => window.registro.problemas.length > 0);
+  assert.equal((await b.registro('problemas'))[0].motivo, 'formato');
+});

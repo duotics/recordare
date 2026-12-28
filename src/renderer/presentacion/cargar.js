@@ -35,7 +35,7 @@ async function sondear(url) {
 
 const texto = (bytes, desde, hasta) => String.fromCharCode(...bytes.subarray(desde, hasta));
 
-async function falloDeFoto(url) {
+async function falloDeFoto({ url, ancho, alto }) {
   const s = await sondear(url);
   if (!s.legible) return new Fallo('sin-acceso', `No se pudo leer${s.estado ? ` (${s.estado})` : ''}`);
   const c = s.cabeza;
@@ -43,6 +43,8 @@ async function falloDeFoto(url) {
   const heic = texto(c, 4, 8) === 'ftyp' && /^(heic|heix|hevc|mif1|msf1|avif)/.test(texto(c, 8, 12));
   const tiff = /^(II\*\0|MM\0\*)/.test(texto(c, 0, 4));
   if (heic || tiff) return new Fallo('formato', 'Formato de foto que este equipo no abre');
+  // Chromium no abre fotos de cientos de megapíxeles (panorámicas, escaneos): están sanas.
+  if (ancho * alto > 100e6) return new Fallo('formato', 'Foto demasiado grande para este equipo');
   return new Fallo('danado', 'No se pudo decodificar la imagen');
 }
 
@@ -72,7 +74,7 @@ async function cargarFoto(elemento, tiempos) {
     if (!img.naturalWidth) throw new Error('sin medidas');
   } catch (error) {
     img.removeAttribute('src');
-    throw error instanceof Fallo ? error : await falloDeFoto(elemento.url);
+    throw error instanceof Fallo ? error : await falloDeFoto(elemento);
   }
   return { elemento, tipo: 'foto', nodo: img, ancho: img.naturalWidth, alto: img.naturalHeight };
 }
