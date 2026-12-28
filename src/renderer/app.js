@@ -17,12 +17,16 @@ function pintarAviso() {
     : sinContenido === 'fin' ? 'Ya viste todas las de esta vuelta. Activa «Repetir» o empieza otra vuelta en la bitácora.'
       : 'Revisa que las carpetas elegidas estén conectadas y tengan fotos o videos.';
   $('aviso-boton').hidden = Boolean(escaneando);
+  $('aviso-boton').textContent = sinContenido === 'fin' ? 'Abrir la bitácora' : 'Elegir carpetas';
 }
 
 async function configurar(seccion) {
   if (panelAbierto) return;
   panelAbierto = true;
   try { await abrirAjustes(capa, { puente, ajustes: await puente.ajustes.leer(), seccion }); } finally { panelAbierto = false; }
+  // Desde el panel se puede empezar otra vuelta o reintentar archivos: probar ya, sin esperar al reintento.
+  ultimoReintento = 0;
+  reintentar();
 }
 
 let ultimoReintento = 0;
@@ -37,7 +41,7 @@ puente.biblioteca.alProgreso((p) => {
   pintarAviso();
   if (p.encontradas > 0) reintentar();
 });
-$('aviso-boton').addEventListener('click', () => configurar('carpetas'));
+$('aviso-boton').addEventListener('click', () => configurar(sinContenido === 'fin' ? 'bitacora' : 'carpetas'));
 
 let ajustes = await puente.ajustes.leer();
 if (!ajustes.configurado) ajustes = await abrirAsistente(capa, { puente, ajustes });
