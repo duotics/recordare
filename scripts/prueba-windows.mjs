@@ -59,11 +59,22 @@ async function videos() {
   await a.foto('video'); await espera(12_000); const n = await a.pag.evaluate(async () => (await evocario.biblioteca.recientes(20)).map((x) => x.nombre)); ver('video: pasa al siguiente', n.length >= 2, n); ver('video: ninguno apartado', (await a.pag.evaluate(async () => (await evocario.biblioteca.problematicos(9)).length)) === 0);
   await a.cerrar();
 }
+async function cierre() { // lo que está en pantalla al cerrar también cuenta como visto
+  const a = await abrir('cierre', { ...base, segundos: 60, musica: { activa: false } }); await a.pag.waitForFunction(() => document.querySelector('#presentacion img, #presentacion video'), null, { timeout: 15_000 }); await espera(4000); await a.cerrar();
+  const b = await abrir('cierre', null, { limpiar: false }); const v = await b.pag.evaluate(async () => (await evocario.biblioteca.recientes(10)).map((x) => x.nombre));
+  ver('cierre: la foto en pantalla quedó anotada', v.length === 1, v); await b.cerrar();
+}
+async function unvideo() { // un solo video: al terminar vuelve a empezar
+  const a = await abrir('unvideo', { ...base, musica: { activa: false }, video: { sonido: false, maximoSegundos: 0 }, carpetas: [{ ruta: path.join(MUESTRAS, 'fotos/UnVideo'), subcarpetas: true }] });
+  await a.pag.waitForFunction(() => document.querySelector('#presentacion video'), null, { timeout: 15_000 }); await espera(14_000);
+  const t = []; for (let i = 0; i < 6; i++) { t.push(await a.pag.evaluate(() => { const x = [...document.querySelectorAll('#presentacion video')].at(-1); return x ? Math.round(x.currentTime * 10) / 10 : null; })); await espera(700); }
+  ver('un video: sigue en marcha tras dos vueltas', new Set(t).size >= 4, t); ver('un video: registro sin fallos', a.registro() === '', a.registro().slice(0, 600)); await a.cerrar();
+}
 async function arranque() { // solo con --solo=arranque: medir con otras copias abiertas no sirve
   const t = []; for (let i = 0; i < 3; i++) { const a = await abrir('arranque', i ? null : base, { limpiar: !i }); await a.pag.waitForFunction(() => document.querySelector('#presentacion img, #presentacion video'), null, { timeout: 15_000 }); t.push(Date.now() - a.t0); await espera(1200); await a.cerrar(); }
   ver('arranque: primera foto en menos de 5 s', t.at(-1) < 5000, t.map((x) => `${x} ms`));
 }
-const todos = { primeraVez, presentacion, danados, heic, videos, arranque }; const solo = arg('solo')?.split(',') ?? Object.keys(todos).filter((n) => n !== 'arranque');
+const todos = { primeraVez, presentacion, danados, heic, videos, cierre, unvideo, arranque }; const solo = arg('solo')?.split(',') ?? Object.keys(todos).filter((n) => n !== 'arranque');
 const casos = Object.fromEntries(solo.map((n) => [n, todos[n]]));
 const r = await Promise.allSettled(Object.entries(casos).map(async ([n, f]) => { try { await f(); } catch (e) { ver(`${n}: terminó`, false, String(e).slice(0, 300)); } }));
 console.log(fallos.length ? `\n${fallos.length} fallas` : '\nTodo bien'); process.exit(fallos.length ? 1 : 0);

@@ -39,7 +39,7 @@ export function crearMotor({ contenedor, puente, ajustes: iniciales, tiempos, az
   // ── vistas ───────────────────────────────────────────────
   function despedir(e, completa = false) {
     if (!e) return;
-    const ahora = performance.now();
+    const ahora = ocultaDesde || performance.now(); // escondida, el tiempo no corre
     for (const [medio, f] of e.fichas) {
       if (f.registrada) continue;
       const ms = ahora - f.desde;
@@ -385,6 +385,8 @@ export function crearMotor({ contenedor, puente, ajustes: iniciales, tiempos, az
       avanzarVivo();
     },
     siguiente: () => adelante(false),
+    /** La ventana se va: lo que está en pantalla también se vio. */
+    cerrando: () => despedir(escena),
     anterior() {
       if (pos <= 0 || !escena) return;
       despedir(escena);

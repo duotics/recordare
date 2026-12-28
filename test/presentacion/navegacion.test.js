@@ -156,3 +156,12 @@ test('200 escenas después, ni los nodos ni la memoria crecen', { timeout: 60000
   assert.ok(despues.mb < antes.mb + 4, detalle);
   b.sinErrores();
 });
+
+test('al cerrar la ventana, lo que está en pantalla también cuenta como visto', { timeout: 30000 }, async () => {
+  await b.abrir({ tiempos: { minimoVista: 150, transicion: 120 }, ajustes: { segundos: 60, plantilla: 'completa', tipos: { videos: false } } });
+  await p.waitForSelector('.pr-escena img');
+  await p.waitForTimeout(400);
+  assert.equal((await b.registro('vistas')).length, 0);
+  await p.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide')));
+  await p.waitForFunction(() => window.registro.vistas.length === 1, null, { timeout: 3000 });
+});

@@ -122,6 +122,9 @@ export function crearPresentacion(raiz, { puente, ajustes: iniciales, alConfigur
       const visibilidad = () => pausaExterna('oculta', document.hidden);
       document.addEventListener('visibilitychange', visibilidad);
       salidas.push(() => document.removeEventListener('keydown', teclas), () => document.removeEventListener('visibilitychange', visibilidad));
+      // al cerrar la app no hay «escena siguiente» que anote la última
+      window.addEventListener('pagehide', motor.cerrando);
+      salidas.push(() => window.removeEventListener('pagehide', motor.cerrando));
       salidas.push(puente.ventana.alCambiar((v) => { completa = v.completa; pintarControles(); }));
       puente.ventana.estado().then((v) => { completa = v.completa; pintarControles(); }).catch(() => {});
       vigia.observe(escenas);
