@@ -126,7 +126,7 @@ export function montarAjustes(raiz, { puente, ajustes, seccion }) {
       else if (r) {
         estado.textContent = r.cancelado ? 'Búsqueda interrumpida.' : `Listo: ${plural(r.total, 'archivo', 'archivos')}.`;
         detalle.textContent = r.cancelado ? '' : [plural(r.nuevas, 'nuevo', 'nuevos'), plural(r.cambiadas, 'cambiado', 'cambiados'), `${cifra(r.quitadas)} que ya no ${r.quitadas === 1 ? 'está' : 'están'}`, r.errores ? `${cifra(r.errores)} que no se pudieron leer` : null].filter(Boolean).join(' · ');
-      } else { estado.textContent = 'Evocario busca fotos nuevas en tus carpetas.'; detalle.textContent = ''; }
+      } else { estado.textContent = 'Recordare busca fotos nuevas en tus carpetas.'; detalle.textContent = ''; }
     }
     let biblioteca = null;
     const dejarProgreso = puente.biblioteca.alProgreso((p) => {
@@ -180,7 +180,7 @@ export function montarAjustes(raiz, { puente, ajustes, seccion }) {
       ],
       pantalla: () => {
         const version = h('p', { clase: 'pn-nota' });
-        puente.app?.info().then((i) => { version.textContent = `Evocario ${i.version}`; }).catch(() => {});
+        puente.app?.info().then((i) => { version.textContent = `Recordare ${i.version}`; }).catch(() => {});
         return [bloquePantalla(ctx), version];
       },
       bitacora: (vista) => {

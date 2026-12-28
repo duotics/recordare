@@ -2,7 +2,7 @@
 import { crearPuenteFalso } from './puente-falso.js';
 
 const op = JSON.parse(new URLSearchParams(location.search).get('opciones') ?? '{}');
-const puente = (window.evocario = await crearPuenteFalso(op));
+const puente = (window.recordare = await crearPuenteFalso(op));
 const siguientes = puente.presentacion.siguientes;
 window.forzarFin = true; // la vuelta ya terminó hasta que la prueba diga otra cosa
 puente.presentacion.siguientes = async (n, evitar) => (window.forzarFin ? [] : siguientes(n, evitar));

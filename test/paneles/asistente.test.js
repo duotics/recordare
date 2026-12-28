@@ -33,7 +33,7 @@ test('recorrido con ratón: guarda exactamente lo elegido y no espera al escaneo
   await b.abrir('asistente');
   await p.evaluate(() => {
     window.escaneos = 0;
-    window.evocario.biblioteca.escanear = () => (window.escaneos++, new Promise(() => {}));
+    window.recordare.biblioteca.escanear = () => (window.escaneos++, new Promise(() => {}));
   });
   await seguir();
   await p.click('.pn-sugerida:has-text("Imágenes")');
@@ -127,8 +127,8 @@ test('recorrido solo con teclado', async () => {
 test('si guardar falla, se queda abierto y deja reintentar', async () => {
   await b.abrir('asistente', { ajustes: { carpetas: ['C:\\Fotos'] } });
   await p.evaluate(() => {
-    const { guardar } = window.evocario.ajustes;
-    window.evocario.ajustes.guardar = async (c) => { window.evocario.ajustes.guardar = guardar; throw new Error('disco lleno'); };
+    const { guardar } = window.recordare.ajustes;
+    window.recordare.ajustes.guardar = async (c) => { window.recordare.ajustes.guardar = guardar; throw new Error('disco lleno'); };
   });
   for (let i = 0; i < 6; i++) await seguir();
   assert.match(await p.textContent('.pn-pista'), /No se pudo guardar/);

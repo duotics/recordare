@@ -6,7 +6,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { crearNucleo } from '../../src/main/nucleo/index.js';
 
 const TOTAL = 100_000;
-const dir = fs.mkdtempSync(path.join(process.argv[2] ?? os.tmpdir(), 'evocario-100k-'));
+const dir = fs.mkdtempSync(path.join(process.argv[2] ?? os.tmpdir(), 'recordare-100k-'));
 const fotos = path.join(dir, 'fotos');
 const dos = (n) => String(n).padStart(2, '0');
 for (let c = 0; c < 500; c++) {

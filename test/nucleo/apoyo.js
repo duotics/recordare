@@ -37,7 +37,7 @@ export function jpegCon({ ancho = 16, alto = 8, fecha, orientacion } = {}) {
 }
 
 export function banco(t, { semilla = 1, hoy = new Date(2026, 11, 28, 12, 0, 0) } = {}) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'evocario-nucleo-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'recordare-nucleo-'));
   const fotos = path.join(dir, 'fotos');
   fs.mkdirSync(fotos);
   const reloj = { ahora: hoy };

@@ -1,4 +1,4 @@
-// El cerebro de Evocario. API en docs/contratos.md («Núcleo» y «Continuidad»).
+// El cerebro de Recordare. API en docs/contratos.md («Núcleo» y «Continuidad»).
 import fs from 'node:fs';
 import path from 'node:path';
 import { crearClave } from './archivos.js';

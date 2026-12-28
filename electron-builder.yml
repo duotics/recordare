@@ -1,5 +1,5 @@
-appId: dev.duotics.evocario
-productName: Evocario
+appId: dev.duotics.recordare
+productName: Recordare
 copyright: Copyright © 2026 DUOTICS
 directories: { output: dist, buildResources: recursos }
 files:
@@ -21,13 +21,14 @@ win:
   target: [{ target: nsis, arch: [x64] }]
   icon: recursos/icono.ico
 nsis:
+  guid: 49fbbc1d-8fbd-5819-ad54-ab3c0cde5fa1 # el de la 0.1.0 (Evocario): así el instalador la reemplaza en vez de dejar dos apps
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: always
   createStartMenuShortcut: true
-  shortcutName: Evocario
+  shortcutName: Recordare
   installerLanguages: [es_ES, en_US]
-  artifactName: Evocario-Setup-${version}.${ext}
+  artifactName: Recordare-Setup-${version}.${ext}
   deleteAppDataOnUninstall: false
 publish: null

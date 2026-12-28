@@ -2,7 +2,7 @@
 import { crearPresentacion } from './presentacion/index.js';
 import { abrirAjustes, abrirAsistente } from './paneles/index.js';
 
-const puente = window.evocario;
+const puente = window.recordare;
 const $ = (id) => document.getElementById(id);
 const capa = $('paneles');
 const numero = new Intl.NumberFormat('es');

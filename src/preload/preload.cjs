@@ -8,7 +8,7 @@ const oir = (canal) => (cb) => {
 };
 const grupo = (nombre, acciones) => Object.fromEntries(acciones.map((a) => [a, pedir(`${nombre}.${a}`)]));
 
-contextBridge.exposeInMainWorld('evocario', {
+contextBridge.exposeInMainWorld('recordare', {
   ajustes: { ...grupo('ajustes', ['leer', 'guardar']), alCambiar: oir('ajustes.cambio') },
   carpetas: grupo('carpetas', ['elegir', 'sugeridas']),
   biblioteca: {

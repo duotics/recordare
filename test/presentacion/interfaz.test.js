@@ -103,14 +103,14 @@ test('ajustes en caliente: plantilla, fondo, tipos; y el color de la foto en --t
   await b.asentada();
   const id = (await b.estado()).principal;
   assert.match(await p.evaluate(() => document.documentElement.style.getPropertyValue('--tinte')), /^\d+ \d+ \d+$/);
-  await p.evaluate(() => window.evocario.ajustes.guardar({ plantilla: 'vitral' }));
+  await p.evaluate(() => window.recordare.ajustes.guardar({ plantilla: 'vitral' }));
   await p.waitForSelector('.pr-vitral img');
   await b.asentada();
   assert.equal((await b.estado()).principal, id, 'la misma foto, en otra plantilla');
-  await p.evaluate(() => window.evocario.ajustes.guardar({ fondo: 'negro' }));
+  await p.evaluate(() => window.recordare.ajustes.guardar({ fondo: 'negro' }));
   await p.waitForSelector('.pr-fondo--negro');
   assert.equal((await b.estado()).principal, id);
-  await p.evaluate(() => window.evocario.ajustes.guardar({ tipos: { fotos: false, videos: true } }));
+  await p.evaluate(() => window.recordare.ajustes.guardar({ tipos: { fotos: false, videos: true } }));
   await p.waitForSelector('.pr-escena:last-child video');
   assert.equal((await b.registro('problemas')).length, 0);
 });

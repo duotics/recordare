@@ -23,12 +23,12 @@ export function montarAsistente(raiz, { puente, ajustes }) {
     const ctx = { puente, leer: () => borrador, cambiar, pendientes: new Set() };
 
     const pasos = [
-      { id: 'bienvenida', titulo: 'Evocario', entradilla: 'Un marco digital que recuerda lo que ya te mostró, para que salgan todas tus fotos y no siempre las mismas.' },
-      { id: 'carpetas', titulo: '¿Dónde están tus fotos?', entradilla: 'Elige una o varias carpetas. Evocario solo las lee: no mueve ni borra nada.', crear: () => [bloqueCarpetas(ctx)] },
+      { id: 'bienvenida', titulo: 'Recordare', entradilla: 'Un marco digital que recuerda lo que ya te mostró, para que salgan todas tus fotos y no siempre las mismas.' },
+      { id: 'carpetas', titulo: '¿Dónde están tus fotos?', entradilla: 'Elige una o varias carpetas. Recordare solo las lee: no mueve ni borra nada.', crear: () => [bloqueCarpetas(ctx)] },
       { id: 'aspecto', titulo: '¿Cómo quieres verlas?', entradilla: 'Puedes cambiarlo cuando quieras.', crear: () => [selectorPlantilla(ctx), selectorFondo(ctx), deslizadorSegundos(ctx)] },
-      { id: 'orden', titulo: '¿En qué orden?', entradilla: 'Evocario lleva la cuenta de lo que ya salió.', crear: () => [selectorOrden(ctx)] },
+      { id: 'orden', titulo: '¿En qué orden?', entradilla: 'Recordare lleva la cuenta de lo que ya salió.', crear: () => [selectorOrden(ctx)] },
       { id: 'musica', titulo: '¿Con música?', entradilla: 'Es opcional. Elige una carpeta con canciones o sigue sin ella.', crear: () => [bloqueMusica(ctx)] },
-      { id: 'abrir', titulo: 'Para terminar', entradilla: 'Cómo se abre Evocario.', crear: () => [bloquePantalla(ctx)] },
+      { id: 'abrir', titulo: 'Para terminar', entradilla: 'Cómo se abre Recordare.', crear: () => [bloquePantalla(ctx)] },
     ];
 
     let actual = 0;

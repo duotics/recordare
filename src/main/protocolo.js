@@ -1,10 +1,10 @@
-// app://evocario/…  sirve la interfaz.  medio://archivo/<id>, medio://miniatura/<id> y medio://musica/<id> sirven los del usuario.
+// app://recordare/…  sirve la interfaz.  medio://archivo/<id>, medio://miniatura/<id> y medio://musica/<id> sirven los del usuario.
 // La interfaz solo conoce identificadores: nunca puede pedir una ruta del disco.
 import fs from 'node:fs';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 
-export const ORIGEN = 'app://evocario';
+export const ORIGEN = 'app://recordare';
 export const ESQUEMAS = [
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } },
   { scheme: 'medio', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } },

@@ -15,7 +15,7 @@ async function abrirBitacora() {
   await b.abrir('ajustes', { seccion: 'carpetas', ajustes: CONFIGURADO });
   await p.evaluate(([raro, pixel]) => {
     const item = (i) => ({ id: i, tipo: 'foto', url: i === 2 ? 'data:image/png;base64,AAAA' : pixel, nombre: i === 1 ? raro : `foto-${i}.jpg`, carpeta: '<i>Playa</i>', favorita: false, vistaEn: new Date(Date.now() - i * 60000).toISOString() });
-    const bib = window.evocario.biblioteca;
+    const bib = window.recordare.biblioteca;
     window.pedidos = [];
     let apartados = [1, 2, 3].map((i) => ({ ...item(i), motivo: ['danado', 'formato', 'tiempo'][i - 1], desde: new Date().toISOString() }));
     bib.recientes = async (n) => (window.pedidos.push(n), Array.from({ length: Math.min(n, 150) }, (_, i) => item(i + 1)));

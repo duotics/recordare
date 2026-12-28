@@ -82,7 +82,7 @@ test('buscar cambios muestra el avance y el resumen', async () => {
   assert.match(await p.textContent('.pn-escaneo'), /12\.480 nuevos.*3 que no se pudieron leer/s);
   assert.equal(await p.getAttribute('.pn-buscar', 'aria-disabled'), 'false');
   // Un escaneo que arranca solo (el proceso principal, al cambiar carpetas) también se ve.
-  await p.evaluate(() => window.evocario.biblioteca.escanear());
+  await p.evaluate(() => window.recordare.biblioteca.escanear());
   await p.waitForSelector('.pn-escaneo :text("Listo")');
 });
 
@@ -113,7 +113,7 @@ test('cierra con Esc, X y clic fuera, y devuelve el foco', async () => {
     boton.focus();
     const { abrirAjustes } = await import('/src/renderer/paneles/index.js');
     window.fin = false;
-    abrirAjustes(document.getElementById('raiz'), { puente: window.evocario, ajustes: await window.evocario.ajustes.leer() }).then(() => { window.fin = true; });
+    abrirAjustes(document.getElementById('raiz'), { puente: window.recordare, ajustes: await window.recordare.ajustes.leer() }).then(() => { window.fin = true; });
   });
   for (const cerrar of [() => p.keyboard.press('Escape'), () => p.click('.pn-cerrar'), () => p.mouse.click(100, 300)]) {
     await reabrir();

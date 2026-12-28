@@ -23,9 +23,11 @@ async function vuelta(plantilla, { idaYVuelta = false } = {}) {
     }
   }
   await p.waitForTimeout(150);
-  const vistas = await b.registro('vistas');
   const veces = new Map();
-  for (const v of vistas) veces.set(v.id, (veces.get(v.id) ?? 0) + 1);
+  for (const v of await b.registro('vistas')) {
+    veces.set(v.id, (veces.get(v.id) ?? 0) + 1);
+    if (veces.size === total) break; // aquí acaba la vuelta: el núcleo falso no tiene otra que ofrecer y vuelve a empezar
+  }
   const repetidas = [...veces].filter(([, n]) => n > 1).map(([id, n]) => `${id}×${n}`);
   assert.deepEqual(repetidas, [], `${plantilla}: repetidas ${repetidas}`);
   assert.equal(veces.size, total, `${plantilla}: salieron ${veces.size} de ${total}`);

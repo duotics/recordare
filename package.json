@@ -1,12 +1,12 @@
 {
-  "name": "evocario",
-  "productName": "Evocario",
-  "version": "0.1.0",
+  "name": "recordare",
+  "productName": "Recordare",
+  "version": "0.2.0",
   "description": "Marco digital con memoria: muestra todas tus fotos, no siempre las mismas.",
   "author": "DUOTICS",
   "license": "MIT",
   "private": true,
-  "repository": "github:duotics/evocario",
+  "repository": "github:duotics/recordare",
   "type": "module",
   "main": "src/main/main.js",
   "engines": {
@@ -15,7 +15,7 @@
   "scripts": {
     "test": "npm run -s test:nucleo && npm run -s test:interfaz",
     "test:nucleo": "node --test --test-concurrency=4 \"test/nucleo/*.test.js\" \"test/principal/*.test.js\"",
-    "test:interfaz": "node --test --test-concurrency=4 \"test/presentacion/*.test.js\" \"test/paneles/*.test.js\"",
+    "test:interfaz": "node --test --test-concurrency=4 --test-timeout=60000 \"test/presentacion/*.test.js\" \"test/paneles/*.test.js\"",
     "win": "node scripts/win.mjs abrir",
     "win:pruebas": "node scripts/win.mjs pruebas",
     "win:captura": "node scripts/win.mjs captura",

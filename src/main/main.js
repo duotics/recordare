@@ -2,6 +2,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as electron from 'electron';
 import { crearAlmacenAjustes } from './ajustes.js';
+import { heredar } from './heredar.js';
 import { atenderInterfaz } from './ipc.js';
 import { crearNucleo } from './nucleo/index.js';
 import { ESQUEMAS, ORIGEN, atenderApp, atenderMedios } from './protocolo.js';
@@ -9,10 +10,10 @@ import { crearRegistro } from './registro.js';
 
 const { app, BrowserWindow, Menu, nativeImage, powerSaveBlocker, protocol, screen, session } = electron;
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const OCULTA = process.env.EVOCARIO_OCULTA === '1'; // pruebas: ventana fuera de la pantalla y sin foco
+const OCULTA = process.env.RECORDARE_OCULTA === '1'; // pruebas: ventana fuera de la pantalla y sin foco
 const CADA_ESCANEO = 60 * 60 * 1000;
 
-if (process.env.EVOCARIO_DATOS) app.setPath('userData', path.resolve(process.env.EVOCARIO_DATOS));
+if (process.env.RECORDARE_DATOS) app.setPath('userData', path.resolve(process.env.RECORDARE_DATOS));
 const datos = app.getPath('userData');
 const registro = crearRegistro(datos);
 process.on('uncaughtException', (e) => registro('Excepción no atendida', e));
@@ -20,11 +21,12 @@ process.on('unhandledRejection', (e) => registro('Promesa rechazada', e));
 
 protocol.registerSchemesAsPrivileged(ESQUEMAS);
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
-app.setAppUserModelId('dev.duotics.evocario');
+app.setAppUserModelId('dev.duotics.recordare');
 
 let ventana = null;
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
+  if (!process.env.RECORDARE_DATOS) heredar(datos);
   app.on('second-instance', () => { if (ventana) { if (ventana.isMinimized()) ventana.restore(); ventana.focus(); } });
   app.on('window-all-closed', () => app.quit());
   app.whenReady().then(iniciar).catch((e) => { registro('No se pudo iniciar', e); app.exit(1); });
@@ -73,7 +75,7 @@ async function iniciar() {
   ventana = new BrowserWindow({
     width: OCULTA ? 1920 : Math.min(1440, area.width), height: OCULTA ? 1080 : Math.min(860, area.height), minWidth: 720, minHeight: 480,
     ...(OCULTA && { x: -10000, y: -10000, skipTaskbar: true, frame: false, enableLargerThanScreen: true, focusable: false }),
-    show: false, title: 'Evocario', backgroundColor: '#0b0d12', autoHideMenuBar: true, icon: path.join(RAIZ, 'recursos/icono.png'),
+    show: false, title: 'Recordare', backgroundColor: '#0b0d12', autoHideMenuBar: true, icon: path.join(RAIZ, 'recursos/icono.png'),
     webPreferences: { preload: path.join(RAIZ, 'src/preload/preload.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false, backgroundThrottling: !OCULTA },
   });
   ventana.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));

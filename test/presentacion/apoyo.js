@@ -8,10 +8,10 @@ import { abrirBanco } from '../apoyo/banco.mjs';
 
 const RAIZ = path.resolve(import.meta.dirname, '../..');
 
-/** La biblioteca sintética: la de EVOCARIO_MUESTRAS, o una generada una sola vez en la carpeta temporal. */
+/** La biblioteca sintética: la de RECORDARE_MUESTRAS, o una generada una sola vez en la carpeta temporal. */
 export function muestras() {
-  if (process.env.EVOCARIO_MUESTRAS) return process.env.EVOCARIO_MUESTRAS;
-  const destino = path.join(os.tmpdir(), `evocario-muestras-${createHash('sha1').update(fs.readFileSync(path.join(RAIZ, 'scripts/muestras.py'))).digest('hex').slice(0, 8)}`);
+  if (process.env.RECORDARE_MUESTRAS) return process.env.RECORDARE_MUESTRAS;
+  const destino = path.join(os.tmpdir(), `recordare-muestras-${createHash('sha1').update(fs.readFileSync(path.join(RAIZ, 'scripts/muestras.py'))).digest('hex').slice(0, 8)}`);
   if (!fs.existsSync(destino)) {
     const provisional = fs.mkdtempSync(`${destino}-`);
     execFileSync('python3', [path.join(RAIZ, 'scripts/muestras.py'), provisional], { stdio: 'ignore' });

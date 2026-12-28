@@ -83,7 +83,7 @@ test('«repetir» apagado y vuelta completa: el motivo es «fin»', { timeout: 3
   await b.abrir({ tiempos: RAPIDO, iniciar: false, ajustes: { repetir: false } });
   await p.evaluate(() => {
     window.forzarVacio = true;
-    window.evocario.biblioteca.estadisticas = async () => ({ total: 30, vuelta: { pendientes: 0 } });
+    window.recordare.biblioteca.estadisticas = async () => ({ total: 30, vuelta: { pendientes: 0 } });
     window.presentacion.iniciar();
   });
   await p.waitForFunction(() => window.eventos.length === 1);
@@ -184,8 +184,8 @@ test('30 malos seguidos con una foto en pantalla: se queda, sin aviso ni hueco, 
 test('una foto enorme que Chromium no abre se anota como «formato», no como dañada', { timeout: 30000 }, async () => {
   await b.abrir({ tiempos: RAPIDO, lista: ['texto.jpg', SANA], iniciar: false });
   await p.evaluate(() => {
-    const preparar = window.evocario.presentacion.preparar;
-    window.evocario.presentacion.preparar = async (id) => ({ ...(await preparar(id)), ancho: 20000, alto: 20000 });
+    const preparar = window.recordare.presentacion.preparar;
+    window.recordare.presentacion.preparar = async (id) => ({ ...(await preparar(id)), ancho: 20000, alto: 20000 });
     window.presentacion.iniciar();
   });
   await p.waitForFunction(() => window.registro.problemas.length > 0);

@@ -1,4 +1,4 @@
-// Paneles de Evocario: asistente de la primera vez y ajustes. Contrato en docs/contratos.md.
+// Paneles de Recordare: asistente de la primera vez y ajustes. Contrato en docs/contratos.md.
 import { montarAsistente } from './asistente.js';
 import { montarAjustes } from './ajustes.js';
 

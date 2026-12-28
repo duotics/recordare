@@ -1,7 +1,7 @@
 // ?pieza=presentacion|asistente|ajustes&opciones=<json de crearPuenteFalso>&seccion=…
 import { crearPuenteFalso } from './puente-falso.js';
 const q = new URLSearchParams(location.search); const opciones = JSON.parse(q.get('opciones') ?? '{}');
-const puente = (window.evocario = await crearPuenteFalso(opciones)); const ajustes = await puente.ajustes.leer(); const raiz = document.getElementById('raiz');
+const puente = (window.recordare = await crearPuenteFalso(opciones)); const ajustes = await puente.ajustes.leer(); const raiz = document.getElementById('raiz');
 const pieza = q.get('pieza') ?? 'presentacion'; window.eventos = [];
 if (pieza === 'presentacion') {
   const { crearPresentacion } = await import('/src/renderer/presentacion/index.js');

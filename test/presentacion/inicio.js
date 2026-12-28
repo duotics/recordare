@@ -3,7 +3,7 @@ import { crearPuenteFalso } from '../apoyo/puente-falso.js';
 import { crearPresentacion } from '/src/renderer/presentacion/index.js';
 
 const op = JSON.parse(new URLSearchParams(location.search).get('opciones') ?? '{}');
-const puente = (window.evocario = await crearPuenteFalso(op));
+const puente = (window.recordare = await crearPuenteFalso(op));
 const { elementos } = await (await fetch('/api/biblioteca')).json();
 window.eventos = [];
 window.pedidos = [];

@@ -125,7 +125,7 @@ export function bloquePantalla(ctx) {
     grupoOpciones({ leyenda: 'Al abrir', clase: 'pn-al-abrir', clave: 'alAbrir', valor: ventana.alAbrir,
       opciones: OPCIONES.alAbrir.map((v) => ({ valor: v, titulo: AL_ABRIR[v][0], detalle: AL_ABRIR[v][1] })),
       alCambiar: (alAbrir) => ctx.cambiar({ ventana: { alAbrir } }) }),
-    filaInterruptor({ texto: 'Abrir al encender el equipo', detalle: 'Evocario arranca junto con Windows', clave: 'iniciarConWindows', activo: ventana.iniciarConWindows,
+    filaInterruptor({ texto: 'Abrir al encender el equipo', detalle: 'Recordare arranca junto con Windows', clave: 'iniciarConWindows', activo: ventana.iniciarConWindows,
       alCambiar: (iniciarConWindows) => ctx.cambiar({ ventana: { iniciarConWindows } }) }).fila,
     filaInterruptor({ texto: 'Mantener la pantalla encendida', detalle: 'Mientras pasan las fotos no se apaga ni se bloquea', clave: 'pantallaEncendida', activo: ventana.pantallaEncendida,
       alCambiar: (pantallaEncendida) => ctx.cambiar({ ventana: { pantallaEncendida } }) }).fila);

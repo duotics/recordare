@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import { atenderApp, atenderMedios, leerRango } from '../../src/main/protocolo.js'; import { crearAlmacenAjustes } from '../../src/main/ajustes.js';
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'evocario-')); test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'recordare-')); test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 const ruta = path.join(tmp, 'a ñ#1.mp4'); fs.writeFileSync(ruta, Buffer.from(Array.from({ length: 100 }, (_, i) => i))); const vacio = path.join(tmp, 'v.jpg'); fs.writeFileSync(vacio, '');
 const medios = atenderMedios({ archivoServible: (id) => ({ 1: { ruta, mime: 'video/mp4' }, 2: { ruta: path.join(tmp, 'no-esta.jpg'), mime: 'image/jpeg' }, 3: { ruta: vacio, mime: 'image/jpeg' } })[id] ?? null, archivoMusica: () => null });
 const mini = atenderMedios({ rutaDe: (id) => (id === 1 ? ruta : null) }, { miniaturaDe: async () => Buffer.from([1, 2, 3]) });
@@ -11,7 +11,7 @@ test('rangos', () => {
   assert.deepEqual(leerRango('bytes=2-400', 10), [2, 9]); assert.deepEqual(leerRango('bytes=-3', 10), [7, 9]); assert.equal(leerRango('bytes=10-', 10), null); assert.equal(leerRango('bytes=5-2', 10), null);
 });
 test('medios: completo, por rango y fallos sin excepción', async () => {
-  const c = await pide('medio://archivo/1'); assert.equal(c.status, 200); assert.equal((await bytes(c)).length, 100); assert.equal(c.headers.get('access-control-allow-origin'), 'app://evocario');
+  const c = await pide('medio://archivo/1'); assert.equal(c.status, 200); assert.equal((await bytes(c)).length, 100); assert.equal(c.headers.get('access-control-allow-origin'), 'app://recordare');
   const p = await pide('medio://archivo/1', 'bytes=10-14'); assert.equal(p.status, 206); assert.deepEqual(await bytes(p), [10, 11, 12, 13, 14]); assert.equal(p.headers.get('content-range'), 'bytes 10-14/100');
   assert.equal((await pide('medio://archivo/1', 'bytes=500-')).status, 416);
   for (const u of ['medio://archivo/2', 'medio://archivo/99', 'medio://archivo/..%2F..%2Fetc%2Fpasswd', 'medio://musica/x', 'medio://otro/1', 'medio://archivo/%E0%A4%A']) assert.equal((await pide(u)).status, 404, u);
@@ -19,8 +19,8 @@ test('medios: completo, por rango y fallos sin excepción', async () => {
 });
 test('app: solo sirve la interfaz', async () => {
   const raiz = path.resolve(import.meta.dirname, '../..'); const app = atenderApp(raiz); const estado = async (u) => (await app(new Request(u))).status;
-  assert.equal(await estado('app://evocario/src/renderer/index.html'), 200); assert.equal(await estado('app://evocario/src/shared/ajustes-base.js'), 200);
-  for (const u of ['package.json', 'src/main/main.js', 'src/renderer/../main/main.js', 'src/renderer/%2e%2e/main/main.js', 'src/renderer/..%2fmain/main.js', 'src/renderer/..%5cmain%5cmain.js', '%2e%2e/%2e%2e/etc/passwd']) assert.equal(await estado(`app://evocario/${u}`), 404, u);
+  assert.equal(await estado('app://recordare/src/renderer/index.html'), 200); assert.equal(await estado('app://recordare/src/shared/ajustes-base.js'), 200);
+  for (const u of ['package.json', 'src/main/main.js', 'src/renderer/../main/main.js', 'src/renderer/%2e%2e/main/main.js', 'src/renderer/..%2fmain/main.js', 'src/renderer/..%5cmain%5cmain.js', '%2e%2e/%2e%2e/etc/passwd']) assert.equal(await estado(`app://recordare/${u}`), 404, u);
 });
 test('ajustes: guarda, relee y sobrevive a un archivo dañado', () => {
   const f = path.join(tmp, 'ajustes.json'); const a = crearAlmacenAjustes(f); a.guardar({ carpetas: [{ ruta: 'C:\\F' }], configurado: true, musica: { volumen: 0.2 } });

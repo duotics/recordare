@@ -1,6 +1,6 @@
 <p align="center"><img src="recursos/icono.png" width="128" alt=""></p>
 
-# Evocario
+# Recordare
 
 Marco digital para Windows. Lo abres y tus fotos y videos aparecen a pantalla completa, con música si quieres.
 
@@ -18,7 +18,7 @@ La diferencia: **recuerda lo que ya te mostró**. Ninguna foto se repite hasta q
 
 ## Tu privacidad
 
-Todo queda en tu equipo. Evocario no se conecta a internet y nunca modifica, mueve ni borra tus archivos.
+Todo queda en tu equipo. Recordare no se conecta a internet y nunca modifica, mueve ni borra tus archivos.
 
 ## Desarrollo
 
@@ -28,7 +28,7 @@ Requiere Node 22.13 o superior.
 npm ci
 npm test                      # pruebas del núcleo y de la interfaz
 npm run win                   # desde WSL: abre la app en Windows
-npm run win:instalador        # genera dist/Evocario-Setup-<versión>.exe
+npm run win:instalador        # genera dist/Recordare-Setup-<versión>.exe
 ```
 
 Cómo se reparten las piezas: [`docs/contratos.md`](docs/contratos.md).

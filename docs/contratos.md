@@ -1,4 +1,4 @@
-# Contratos — Evocario
+# Contratos — Recordare
 
 Lo que comparten las piezas. Si algo de aquí no alcanza, se avisa; no se cambia por cuenta propia.
 
@@ -79,7 +79,7 @@ export async function crearNucleo({ rutaBd, carpetaCache, azar = Math.random, ah
 }
 ```
 
-## Puente — `window.evocario` (lo expone el preload; todo devuelve Promise salvo `al…`)
+## Puente — `window.recordare` (lo expone el preload; todo devuelve Promise salvo `al…`)
 
 ```js
 ajustes.leer() · ajustes.guardar(cambioParcial) -> ajustes completos · ajustes.alCambiar(cb)
