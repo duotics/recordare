@@ -1,4 +1,4 @@
-// Lleva el código de WSL a Windows y lo ejecuta allí. Uso: node scripts/win.mjs abrir|captura|instalador
+// Lleva el código de WSL a Windows y lo ejecuta allí. Uso: node scripts/win.mjs abrir|pruebas|captura|instalador
 // Destino: %LOCALAPPDATA%\evocario-dev (carpeta propia de este guion; se puede borrar sin perder nada).
 import { execFileSync, spawnSync } from 'node:child_process'; import crypto from 'node:crypto'; import fs from 'node:fs'; import path from 'node:path';
 const accion = process.argv[2] ?? 'abrir'; const RAIZ = path.resolve(import.meta.dirname, '..');
@@ -15,9 +15,13 @@ if (!fs.existsSync(marca) || fs.readFileSync(marca, 'utf8') !== huella) {
 }
 const muestras = process.argv.find((a) => a.startsWith('--muestras='))?.slice(11);
 if (muestras) spawnSync('rsync', ['-rt', '--delete', `${path.resolve(muestras)}/`, `${destino}/datos-muestras/`], { stdio: 'inherit' });
-const ordenes = { abrir: 'node_modules\\electron\\dist\\electron.exe .', captura: `node scripts\\prueba-windows.mjs ${process.argv.slice(3).join(' ')}`, instalador: 'node_modules\\.bin\\electron-builder.cmd --win --x64 --publish never' };
-if (!ordenes[accion]) { console.error('Usa: abrir | captura | instalador'); process.exit(2); }
-const s = cmd(ordenes[accion], destino).status ?? 1;
+const ordenes = { pruebas: 'node --test --test-concurrency=4 --test-reporter=tap test/nucleo/*.test.js test/principal/*.test.js', abrir: 'node_modules\\electron\\dist\\electron.exe .', captura: `node scripts\\prueba-windows.mjs ${process.argv.slice(3).join(' ')}`, instalador: 'node_modules\\.bin\\electron-builder.cmd --win --x64 --publish never' };
+if (!ordenes[accion]) { console.error('Usa: abrir | pruebas | captura | instalador'); process.exit(2); }
+let s;
+if (accion === 'pruebas') { // cero pruebas corridas también es un fallo
+  const r = cmd(ordenes.pruebas, destino, { stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 1 << 28 }); const salida = r.stdout.toString(); process.stdout.write(salida);
+  s = r.status || (/^# pass [1-9]/m.test(salida) ? 0 : 1);
+} else s = cmd(ordenes[accion], destino).status ?? 1;
 if (accion === 'instalador' && s === 0) {
   fs.mkdirSync(path.join(RAIZ, 'dist'), { recursive: true });
   for (const f of fs.readdirSync(path.join(destino, 'dist')).filter((f) => /Setup.*\.exe$/.test(f))) { fs.copyFileSync(path.join(destino, 'dist', f), path.join(RAIZ, 'dist', f)); console.log(`dist/${f}`); }

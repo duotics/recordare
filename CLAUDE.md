@@ -11,6 +11,7 @@ Marco digital para Windows que recuerda lo ya mostrado. Electron 45, JavaScript 
 |---|---|
 | `npm test` | Pruebas (núcleo e interfaz con Chromium sin ventana) |
 | `npm run win` | Abre la app en Windows desde el código |
+| `npm run win:pruebas` | Las pruebas del núcleo, en Windows (NTFS) |
 | `npm run win:captura` | La abre oculta, con biblioteca de prueba, y guarda capturas |
 | `npm run win:instalador` | Genera el instalador en `dist/` |
 | `python3 scripts/muestras.py <carpeta>` | Biblioteca sintética con archivos dañados a propósito |
