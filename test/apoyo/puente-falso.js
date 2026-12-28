@@ -52,6 +52,6 @@ export async function crearPuenteFalso({ ajustes = {}, vacio = false, soloDanado
     },
     musica: { lista: async () => datos.musica },
     ventana: { estado: async () => ({ completa, maximizada: false }), completa: async (v) => { completa = v ?? !completa; avisar('ventana', { completa, maximizada: false }); return completa; }, minimizar: async () => {}, cerrar: async () => void registro.otros.push('cerrar'), alCambiar: oir('ventana') },
-    app: { info: async () => ({ version: '0.2.0' }), abrir: async (cual) => void registro.otros.push(['abrir', cual]) },
+    app: { info: async () => ({ version: '0.2.1' }), abrir: async (cual) => void registro.otros.push(['abrir', cual]) },
   };
 }

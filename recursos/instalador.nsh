@@ -3,9 +3,8 @@
 !macro preInit
   !ifndef BUILD_UNINSTALLER
     ReadRegStr $0 HKCU "${INSTALL_REGISTRY_KEY}" InstallLocation
-    StrLen $1 "$LOCALAPPDATA\Programs\Evocario"
-    StrCpy $0 $0 $1
     ${If} $0 == "$LOCALAPPDATA\Programs\Evocario"
+    ${AndIf} ${FileExists} "$0\Evocario.exe" ; solo la 0.1.0: su desinstalador vuelve a esta carpeta por sí solo
       DeleteRegValue HKCU "${INSTALL_REGISTRY_KEY}" InstallLocation
     ${EndIf}
   !endif

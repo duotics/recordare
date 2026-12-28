@@ -187,7 +187,7 @@ test('sincronizar: se puede apagar, y dice cuándo fue la última vez', async ()
 test('créditos: a la vista en todas las secciones, con enlaces fijos', async () => {
   for (const s of ['carpetas', 'bitacora']) {
     await abrir(s);
-    await p.waitForSelector('.pn-creditos :text("Recordare 0.2.0")');
+    await p.waitForSelector('.pn-creditos :text("Recordare 0.2.1")');
     assert.match(await p.textContent('.pn-creditos'), /Desarrollado por DUOTICS/);
     await p.click('.pn-enlace:text("duotics.dev")');
     assert.deepEqual((await p.evaluate(() => window.registro.otros)).at(-1), ['abrir', 'duotics']);
