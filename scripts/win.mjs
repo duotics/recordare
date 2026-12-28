@@ -25,6 +25,7 @@ if (accion === 'pruebas') { // cero pruebas corridas también es un fallo
 } else s = cmd(ordenes[accion], destino).status ?? 1;
 if (accion === 'instalador' && s === 0) {
   fs.mkdirSync(path.join(RAIZ, 'dist'), { recursive: true });
+  for (const f of fs.readdirSync(path.join(RAIZ, 'dist'))) if (/-Setup-.*\.exe$/.test(f)) fs.rmSync(path.join(RAIZ, 'dist', f)); // que no quede uno de otra versión
   for (const f of fs.readdirSync(path.join(destino, 'dist')).filter((f) => /Setup.*\.exe$/.test(f))) { fs.copyFileSync(path.join(destino, 'dist', f), path.join(RAIZ, 'dist', f)); console.log(`dist/${f}`); }
 }
 if (accion === 'captura') { fs.rmSync(path.join(RAIZ, 'capturas'), { recursive: true, force: true }); fs.cpSync(path.join(destino, 'capturas'), path.join(RAIZ, 'capturas'), { recursive: true }); }
