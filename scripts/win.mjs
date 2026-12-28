@@ -5,6 +5,7 @@ const accion = process.argv[2] ?? 'abrir'; const RAIZ = path.resolve(import.meta
 const cmd = (o, cwd = '/mnt/c', opciones = {}) => spawnSync('cmd.exe', ['/d', '/c', o], { cwd, stdio: 'inherit', ...opciones });
 const local = execFileSync('cmd.exe', ['/d', '/c', 'echo %LOCALAPPDATA%'], { cwd: '/mnt/c', stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
 const destinoWin = `${local}\\${path.basename(RAIZ)}-dev`; const destino = execFileSync('wslpath', ['-u', destinoWin]).toString().trim();
+if (spawnSync(process.execPath, [path.join(RAIZ, 'scripts', 'ffmpeg.mjs')], { stdio: 'inherit' }).status) process.exit(1);
 fs.mkdirSync(destino, { recursive: true });
 const r = spawnSync('rsync', ['-rt', '--delete', '--exclude=node_modules', '--exclude=.git', '--exclude=dist', '--exclude=datos-*', '--exclude=.instalado', '--exclude=capturas', `${RAIZ}/`, `${destino}/`], { stdio: 'inherit' });
 if (r.status) process.exit(r.status);

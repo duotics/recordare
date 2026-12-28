@@ -124,7 +124,7 @@ test('problemáticos: motivo en palabras simples, reintentar uno o todos, y vac�
   await abrirBitacora();
   await vista('problematicos');
   await filas().first().waitFor();
-  assert.deepEqual(await p.locator('.pn-motivo').allTextContents(), ['Dañado', 'Formato que este equipo no abre', 'Tardó demasiado']);
+  assert.deepEqual(await p.locator('.pn-motivo').allTextContents(), ['Dañado', 'Formato no compatible', 'Tardó demasiado']);
   assert.match(await p.textContent('.pn-explica'), /salta estos archivos sola/);
   await filas().first().locator('.pn-accion-reintentar').click();
   await p.waitForFunction(() => document.querySelectorAll('.pn-elemento').length === 2);

@@ -42,7 +42,7 @@ async function falloDeFoto({ url, ancho, alto }) {
   if (!c.length) return new Fallo('danado', 'Archivo vacío');
   const heic = texto(c, 4, 8) === 'ftyp' && /^(heic|heix|hevc|mif1|msf1|avif)/.test(texto(c, 8, 12));
   const tiff = /^(II\*\0|MM\0\*)/.test(texto(c, 0, 4));
-  if (heic || tiff) return new Fallo('formato', 'Formato de foto que este equipo no abre');
+  if (heic || tiff) return new Fallo('formato', 'Formato de foto no compatible');
   // Chromium no abre fotos de cientos de megapíxeles (panorámicas, escaneos): están sanas.
   if (ancho * alto > 100e6) return new Fallo('formato', 'Foto demasiado grande para este equipo');
   return new Fallo('danado', 'No se pudo decodificar la imagen');
@@ -59,7 +59,7 @@ export async function falloDeVideo(video, url) {
   // Contenedores sanos que Chromium no abre: AVI, WMV, FLV y MPEG
   const ajeno = /^(RIFF|FLV|0&\xb2u|\0\0\x01\xba)/.test(texto(c, 0, 4));
   if (!ajeno && /COULD_NOT_OPEN|COULD_NOT_PARSE|open context failed/i.test(mensaje)) return new Fallo('danado', 'El archivo de video está incompleto o no es un video');
-  return new Fallo('formato', 'Formato o códec de video que este equipo no abre');
+  return new Fallo('formato', 'Formato o códec de video no compatible');
 }
 
 async function cargarFoto(elemento, tiempos) {

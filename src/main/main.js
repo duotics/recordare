@@ -35,7 +35,7 @@ else {
 async function iniciar() {
   Menu.setApplicationMenu(null);
   const almacen = crearAlmacenAjustes(path.join(datos, 'ajustes.json'));
-  const nucleo = await crearNucleo({ rutaBd: path.join(datos, 'bitacora.db'), carpetaCache: path.join(datos, 'cache-fotos') });
+  const nucleo = await crearNucleo({ rutaBd: path.join(datos, 'bitacora.db'), carpetaCache: path.join(datos, 'cache-fotos'), maximoSegundos: () => almacen.leer().video.maximoSegundos });
   protocol.handle('app', atenderApp(RAIZ));
   protocol.handle('medio', atenderMedios(nucleo, {
     miniaturaDe: async (ruta) => (await nativeImage.createThumbnailFromPath(ruta, { width: 256, height: 256 })).toJPEG(82),

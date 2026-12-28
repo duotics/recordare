@@ -27,7 +27,14 @@ Para Windows 10 y 11 de 64 bits. Para cambiar algo después, mueve el ratón y m
 
 ## Formatos
 
-<!-- formatos -->
+| | Se abren |
+|---|---|
+| **Fotos** | JPG, PNG, WebP, GIF, BMP, AVIF, TIFF y HEIC/HEIF (iPhone) |
+| **RAW** | DNG (incluido ProRAW de iPhone), CR2, NEF y ARW, con la vista previa que guarda la cámara |
+| **Videos** | MP4, MOV, MKV y WebM; los de iPhone en HEVC, 4K y Dolby Vision; AVI, WMV, MPG, MTS, FLV, 3GP y ProRes |
+| **Música** | MP3, M4A, AAC, FLAC, OGG, OPUS y WAV |
+
+No hay que instalar códecs. Lo que Windows no abre por sí solo se convierte una vez, en segundo plano, a una copia que vive en la carpeta de datos de la app (hasta 5 GB; se borran las que hace más que no se usan). Ese video aparece cuando su copia está lista.
 
 ## Tu privacidad
 

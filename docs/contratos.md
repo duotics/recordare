@@ -54,14 +54,18 @@ Es requisito del dueño: en otras apps un archivo corrupto cortaba todo.
 ## Núcleo — `src/main/nucleo/index.js`
 
 ```js
-export async function crearNucleo({ rutaBd, carpetaCache, azar = Math.random, ahora = () => new Date() })
+export async function crearNucleo({ rutaBd, carpetaCache, azar = Math.random, ahora = () => new Date(), maximoSegundos })
+// maximoSegundos: () => lo que se muestra de cada video (0 = entero), para no convertir de más. Las copias van en «cache-videos», junto a carpetaCache.
 // devuelve:
 {
   escanear(carpetas, { alProgreso }) -> Promise<{ total, nuevas, cambiadas, quitadas, errores, cancelado, ms }>
      // carpetas: [{ ruta, subcarpetas }]. alProgreso({ encontradas, carpeta }) como mucho 5 veces por segundo.
      // Una segunda llamada cancela la anterior. Carpeta inaccesible (disco desconectado): sus archivos NO se dan por quitados.
   siguientes(n, { orden, tipos, repetir, evitar }) -> Elemento[]   // evitar: ids ya en cola en la interfaz
-  preparar(id) -> Promise<Elemento | null>  // lee EXIF (fecha, medidas), convierte HEIC a la caché; null si el archivo ya no se puede abrir
+  preparar(id) -> Promise<Elemento | { id, saltar: true } | null>
+      // lee EXIF (fecha, medidas) y convierte HEIC, TIFF y RAW a la caché; null = no se puede abrir (ya quedó anotado)
+      // saltar = ahora no se ofrece (se está haciendo su copia con FFmpeg, o es el video de una Live Photo): ni fallo ni vista
+      // la URL de un video convertido es medio://archivo/<id>?c=<copia>, para que Chromium no use lo que guardó del original
   archivoServible(id) -> { ruta, mime } | null     // el original, o el JPEG de la caché si era HEIC
   registrarVista({ id, sesion, duracionMs, completa, plantilla }) -> Elemento | null
   marcar(id, { favorita, oculta }) -> Elemento | null
@@ -69,7 +73,7 @@ export async function crearNucleo({ rutaBd, carpetaCache, azar = Math.random, ah
   problematicos(limite) -> [{ ...Elemento, motivo, detalle, desde, intentos }]   // solo los apartados
   reintentar(ids | 'todos') -> number                    // los devuelve a la presentación
   rutaDe(id) -> string | null
-  estadisticas({ tipos }) -> { total, fotos, videos, vistas, nuncaVistas, favoritas, ocultas, problematicos,
+  estadisticas({ tipos }) -> { total, fotos, videos, vistas, nuncaVistas, favoritas, ocultas, problematicos, convirtiendo,
                       vuelta: { numero, mostradas, pendientes }, sincronizada: { en, nuevas } | null, porDia: [{ dia: '2026-12-28', vistas }] /* 30 días */ }
   recientes(limite) -> [{ ...Elemento, vistaEn }]
   ocultas(limite) -> Elemento[]

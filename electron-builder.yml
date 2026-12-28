@@ -9,6 +9,11 @@ files:
   - LICENSE
   - '!**/*.map'
 asar: true
+# FFmpeg (LGPL) va fuera del paquete; scripts/ffmpeg.mjs lo baja y verifica antes de empaquetar.
+beforePack: scripts/ffmpeg.mjs
+extraResources:
+  - { from: recursos/ffmpeg, to: ffmpeg, filter: ['**/*', '!version.txt'] }
+  - TERCEROS.md
 electronLanguages: [es, es-419, en-US]
 electronFuses:
   runAsNode: false

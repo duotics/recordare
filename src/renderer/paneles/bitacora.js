@@ -2,7 +2,7 @@
 import { h, s, icono, cifra, plural, hace } from './dom.js';
 import { listaPaginada } from './lista.js';
 
-const MOTIVOS = { danado: 'Dañado', formato: 'Formato que este equipo no abre', tiempo: 'Tardó demasiado' };
+const MOTIVOS = { danado: 'Dañado', formato: 'Formato no compatible', tiempo: 'Tardó demasiado' };
 const VISTAS = [['resumen', 'Resumen'], ['recientes', 'Últimas'], ['problematicos', 'Problemáticos'], ['ocultas', 'Ocultas']];
 
 function miniatura(e) {

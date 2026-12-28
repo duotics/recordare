@@ -24,3 +24,15 @@ test('fin de la vuelta: el aviso lleva a la bitácora y al cerrar el panel sigue
   await p.waitForSelector('#presentacion img, #presentacion video', { timeout: 2000 });
   await p.waitForSelector('#aviso', { state: 'hidden', timeout: 2000 });
 });
+
+test('solo videos esperando su copia: dice la verdad y arranca en cuanto están', { timeout: 40000 }, async () => {
+  const opciones = JSON.stringify({ ajustes: CONFIGURADO, copiando: true });
+  await p.goto(b.url(`/src/renderer/index.html?${new URLSearchParams({ opciones })}`));
+  await p.waitForFunction(() => document.getElementById('aviso-titulo').textContent === 'Preparando tus videos…');
+  assert.equal(await p.isVisible('#aviso-boton'), false);
+  assert.equal((await p.evaluate(() => window.registro.problemas)).length, 0);
+  await p.waitForTimeout(5000); // el reintento propio del motor ya va por varios segundos
+  await p.evaluate(() => { window.copiando = false; });
+  await p.waitForSelector('#presentacion img, #presentacion video', { timeout: 3500 });
+  await p.waitForSelector('#aviso', { state: 'hidden', timeout: 2000 });
+});

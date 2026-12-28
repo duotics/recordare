@@ -191,3 +191,43 @@ test('una foto enorme que Chromium no abre se anota como «formato», no como da
   await p.waitForFunction(() => window.registro.problemas.length > 0);
   assert.equal((await b.registro('problemas'))[0].motivo, 'formato');
 });
+
+test('un video que suena pero no tiene imagen se anota como «formato» y la presentación sigue', { timeout: 30000 }, async () => {
+  await b.abrir({ tiempos: RAPIDO, iniciar: false, ajustes: { plantilla: 'completa' }, lista: [SANA, OTRA] });
+  await p.evaluate(() => {
+    const preparar = window.recordare.presentacion.preparar;
+    // la primera pasa por video y su «archivo» es un mp3 de la música: audio sin imagen
+    window.recordare.presentacion.preparar = async (id) => {
+      const e = await preparar(id);
+      return e.nombre.includes('20240808') ? { ...e, tipo: 'video', url: '/medio/musica/0' } : e;
+    };
+    window.presentacion.iniciar();
+  });
+  await p.waitForFunction(() => window.registro.problemas.length === 1);
+  assert.equal((await b.registro('problemas'))[0].motivo, 'formato');
+  await p.waitForSelector('.pr-escena img');
+});
+
+test('lo que ahora no toca (copia en marcha, Live Photo) se salta sin contar como fallo ni como visto', { timeout: 30000 }, async () => {
+  await b.abrir({ tiempos: RAPIDO, iniciar: false, ajustes: { plantilla: 'completa' } });
+  await p.evaluate(() => {
+    const preparar = window.recordare.presentacion.preparar;
+    window.saltadas = new Set();
+    const libres = window.recordare.presentacion.siguientes;
+    // treinta seguidas «en espera» (más que las que harían pensar en fallos); el núcleo no las vuelve a ofrecer
+    window.recordare.presentacion.siguientes = async (n, evitar) => (await libres(20, [...evitar, ...window.saltadas])).slice(0, n);
+    window.recordare.presentacion.preparar = async (id) => {
+      if (window.saltadas.size < 25) { window.saltadas.add(id); return { id, saltar: true }; }
+      return preparar(id);
+    };
+    window.presentacion.iniciar();
+  });
+  await p.waitForFunction(() => window.registro.vistas.length >= 2);
+  const r = await p.evaluate(() => ({ saltadas: [...window.saltadas], vistas: window.registro.vistas.map((v) => v.id) }));
+  assert.equal(r.saltadas.length, 25);
+  const problemas = await b.registro('problemas');
+  assert.deepEqual(problemas.filter((x) => r.saltadas.includes(x.id)), []);
+  assert.ok(!r.vistas.some((id) => r.saltadas.includes(id)));
+  assert.deepEqual(await b.eventos(), [], 'no se avisó de «sin contenido»');
+  b.sinErrores();
+});

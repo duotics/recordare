@@ -9,6 +9,7 @@ export function crearCola({ puente, tiempos, enPantalla }) {
   let entradas = [];
   // Ya salió de la cola y el núcleo aún no sabe qué pasó (ni vista, ni descartada): no se puede volver a pedir.
   const enMano = new Set();
+  const saltados = new Set(); // desde la última que sí cargó; el núcleo no debería ofrecerlos dos veces
   let fallos = 0;
   let version = 0;
   let llenando = null;
@@ -27,9 +28,17 @@ export function crearCola({ puente, tiempos, enPantalla }) {
     try {
       const listo = await puente.presentacion.preparar(e.elemento.id);
       if (!listo) { fallos++; sacar(e); return null; } // el núcleo ya lo anotó
+      // ahora no toca (esperando su copia, o parte de una Live Photo): ni es un fallo ni cuenta como visto
+      if (listo.saltar) {
+        if (saltados.has(listo.id)) fallos++; // si aun así vuelve, que no haya un bucle sin pausa
+        saltados.add(listo.id);
+        sacar(e);
+        return null;
+      }
       const medio = await cargar(listo, tiempos);
       if (e.descartada) { liberar(medio); return null; }
       fallos = 0;
+      saltados.clear();
       e.medio = medio;
       return medio;
     } catch (error) {
