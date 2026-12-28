@@ -65,13 +65,13 @@ async function cierre() { // lo que está en pantalla al cerrar también cuenta 
   ver('cierre: la foto en pantalla quedó anotada', v.length === 1, v); await b.cerrar();
 }
 async function unvideo() { // un solo video: al terminar vuelve a empezar
-  const a = await abrir('unvideo', { ...base, musica: { activa: false }, video: { sonido: false, maximoSegundos: 0 }, carpetas: [{ ruta: path.join(MUESTRAS, 'fotos/UnVideo'), subcarpetas: true }] });
+  const a = await abrir('unvideo', { ...base, musica: { activa: false }, video: { sonido: false, maximoSegundos: 0 }, carpetas: [{ ruta: path.join(MUESTRAS, 'unvideo'), subcarpetas: true }] });
   await a.pag.waitForFunction(() => document.querySelector('#presentacion video'), null, { timeout: 15_000 }); await espera(14_000);
   const t = []; for (let i = 0; i < 6; i++) { t.push(await a.pag.evaluate(() => { const x = [...document.querySelectorAll('#presentacion video')].at(-1); return x ? Math.round(x.currentTime * 10) / 10 : null; })); await espera(700); }
   ver('un video: sigue en marcha tras dos vueltas', new Set(t).size >= 4, t); ver('un video: registro sin fallos', a.registro() === '', a.registro().slice(0, 600)); await a.cerrar();
 }
 async function extremos() { // 1×1, CMYK, GIF animado y una foto de 400 megapíxeles
-  const a = await abrir('extremos', { ...base, segundos: 3, orden: 'continuo', musica: { activa: false }, carpetas: [{ ruta: path.join(MUESTRAS, 'fotos/Extremos'), subcarpetas: true }] });
+  const a = await abrir('extremos', { ...base, segundos: 3, orden: 'continuo', musica: { activa: false }, carpetas: [{ ruta: path.join(MUESTRAS, 'extremos'), subcarpetas: true }] });
   await a.pag.waitForFunction(() => document.querySelector('#presentacion img'), null, { timeout: 25_000 });
   for (let i = 0; i < 6; i++) { await espera(3500); await a.foto(`extremos-${i}`); }
   const r = await a.pag.evaluate(async () => ({ v: (await evocario.biblioteca.recientes(20)).map((x) => x.nombre), p: (await evocario.biblioteca.problematicos(9)).map((x) => `${x.nombre}:${x.motivo}`) }));

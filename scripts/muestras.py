@@ -48,4 +48,11 @@ buena = next((D/'fotos/Cuenca').glob('*.jpg')).read_bytes()
 v = (V/'VID_20240810.mp4').read_bytes(); (X/'cortado.mp4').write_bytes(v[:len(v)//2]); (X/'basura.mp4').write_bytes(random.randbytes(80000)); (X/'vacio.mp4').write_bytes(b'')
 v = (V/'clip.webm').read_bytes(); (X/'cortado.webm').write_bytes(v[:len(v)//2]); (X/'basura.webm').write_bytes(random.randbytes(80000))
 (M/'rota.mp3').write_bytes(random.randbytes(20000))
+# Fuera de fotos/: solo los usa la prueba de Windows
+E = D/'extremos'; E.mkdir(exist_ok=True); U = D/'unvideo'; U.mkdir(exist_ok=True)
+Image.new('RGB', (1, 1), (200, 60, 60)).save(E/'uno.png'); Image.new('CMYK', (800, 600), (0, 128, 255, 0)).save(E/'cmyk.jpg')
+Image.new('RGB', (20000, 20000), (60, 120, 60)).save(E/'enorme20k.jpg', quality=70)
+cuadros = [Image.new('RGB', (320, 240), (i*40, 80, 120)) for i in range(5)]
+cuadros[0].save(E/'anim.gif', save_all=True, append_images=cuadros[1:], duration=200, loop=0)
+shutil.copy(V/'VID_20240810.mp4', U)
 print(sum(1 for p in D.rglob('*') if p.is_file()), 'archivos en', D)
