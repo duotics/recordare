@@ -19,9 +19,10 @@ test('los dañados evidentes se apartan al prepararlos; el resto pasa a la inter
   const malos = {
     'vacia.jpg': Buffer.alloc(0), 'vacio.mp4': Buffer.alloc(0), 'texto.jpg': 'esto no es una foto', 'basura.png': basura(40000),
     'basura.mp4': basura(80000), 'basura.webm': basura(80000), 'falsa.heic': Buffer.concat([Buffer.from('\0\0\0\x18ftypheic', 'latin1'), randomBytes(9000)]),
+    'truncada.jpg': buena.subarray(0, buena.length - 40), 'solo-cabecera.jpg': buena.subarray(0, 200),
   };
-  // Cabecera correcta pero incompletos: solo se nota al decodificar, y eso lo hace la interfaz.
-  const dudosos = { 'truncada.jpg': buena.subarray(0, buena.length / 3), 'solo-cabecera.jpg': buena.subarray(0, 200), 'cortado.mp4': video, 'cortado.webm': webm };
+  // Videos con cabecera correcta pero incompletos: solo se nota al reproducirlos, y eso lo hace la interfaz.
+  const dudosos = { 'cortado.mp4': video, 'cortado.webm': webm };
   for (const [nombre, datos] of Object.entries({ ...malos, ...dudosos, 'sana.jpg': buena })) b.crear(nombre, datos);
   const n = await b.listo();
   const resultados = {};
@@ -31,16 +32,16 @@ test('los dañados evidentes se apartan al prepararlos; el resto pasa a la inter
   const apartados = n.problematicos(100);
   assert.deepEqual(apartados.map((p) => p.nombre).sort(), Object.keys(malos).sort());
   assert.ok(apartados.every((p) => p.motivo === 'danado' && p.detalle && p.desde && p.intentos === 1));
-  assert.equal(disponibles(n).length, 5);
+  assert.equal(disponibles(n).length, 3);
   const s = n.estadisticas({});
-  assert.deepEqual([s.problematicos, s.vuelta.pendientes], [7, 5]);
+  assert.deepEqual([s.problematicos, s.vuelta.pendientes], [9, 3]);
 });
 
 test('lee la fecha EXIF y las medidas ya giradas', async (t) => {
   const b = banco(t);
   b.crear('IMG_20240101_000000.jpg', jpegCon({ ancho: 40, alto: 24, fecha: '2021:07:15 18:30:05', orientacion: 6 }));
   b.crear('rara.jpg', jpegCon({ ancho: 40, alto: 24, fecha: '0000:00:00 00:00:00' }));
-  b.crear('foto.png', Buffer.concat([Buffer.from('\x89PNG\r\n\x1a\n\0\0\0\rIHDR', 'latin1'), Buffer.from([0, 0, 1, 44, 0, 0, 0, 200]), Buffer.alloc(20)]));
+  b.crear('foto.png', Buffer.concat([Buffer.from('\x89PNG\r\n\x1a\n\0\0\0\rIHDR', 'latin1'), Buffer.from([0, 0, 1, 44, 0, 0, 0, 200]), Buffer.alloc(20), Buffer.from('\0\0\0\0IEND\xae\x42\x60\x82', 'latin1')]));
   b.crear('clip_20200202.mp4', Buffer.concat([Buffer.from([0, 0, 0, 32]), Buffer.from('ftypisom'), Buffer.alloc(200)]));
   const n = await b.listo();
   const uno = await n.preparar(porNombre(n, 'IMG_20240101_000000.jpg').id);

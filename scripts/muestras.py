@@ -1,6 +1,6 @@
 """Genera una biblioteca de prueba sintética (fotos, videos, música y archivos dañados).
 Uso: python3 scripts/muestras.py <carpeta-destino>"""
-import math, os, random, subprocess, sys
+import math, random, shutil, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter
@@ -31,7 +31,7 @@ for carpeta, anio, cuantas in (('Playa 2024',2024,10),('Cumple Emilia',2025,8),(
     for k in range(cuantas):
         w, h = [(2400,1600),(1600,2400),(4000,3000),(3000,4000),(1920,1080)][n % 5]
         trabajos.append((foto, D/'fotos'/carpeta/f'IMG_{anio}{1+n%12:02d}{1+n%27:02d}_{k:03d}.jpg', w, h, n, f'{anio}:{1+n%12:02d}:{1+n%27:02d} 10:{k:02d}:00')); n += 1
-trabajos += [(foto, D/'fotos/Raros/pequena.png', 320, 240, 40), (foto, D/'fotos/Raros/panoramica.jpg', 6000, 1200, 41), (foto, D/'fotos/Raros/girada-exif6.jpg', 2400, 1600, 42, '2022:05:06 09:00:00', 6), (foto, D/'fotos/Raros/ñandú & <b>niños</b> #1 100%.jpg', 1600, 1200, 43)]
+trabajos += [(foto, D/'fotos/Raros/pequena.png', 320, 240, 40), (foto, D/'fotos/Raros/panoramica.jpg', 6000, 1200, 41), (foto, D/'fotos/Raros/girada-exif6.jpg', 2400, 1600, 42, '2022:05:06 09:00:00', 6), (foto, D/'fotos/Raros/ñandú & niños’s #1 100% 🎉.jpg', 1600, 1200, 43)]
 with ThreadPoolExecutor(6) as ex: list(ex.map(lambda t: t[0](*t[1:]), trabajos))
 V = D/'fotos/Videos'; V.mkdir(parents=True, exist_ok=True); M = D/'musica/Suave'; M.mkdir(parents=True, exist_ok=True)
 vid = lambda s, t: ['-f','lavfi','-i',f'testsrc2=s={s}:r=30:d={t}','-f','lavfi','-i',f'sine=440:d={t}','-pix_fmt','yuv420p','-shortest']
@@ -39,6 +39,7 @@ cmds = [[*vid('1280x720',5),'-c:v','libx264',V/'VID_20240810.mp4'], [*vid('720x1
         [*vid('960x540',5),'-c:v','libvpx','-deadline','realtime','-b:v','1M','-c:a','libopus',V/'clip.webm'],
         ['-f','lavfi','-i','sine=330:d=20','-b:a','96k',M/'uno.mp3'], ['-f','lavfi','-i','sine=262:d=20','-b:a','96k',M/'dos.mp3']]
 with ThreadPoolExecutor(4) as ex: list(ex.map(lambda c: ff(*c), cmds))
+shutil.copy(Path(__file__).parent.parent/'test/nucleo/muestra.heic', D/'fotos/Raros/iphone.heic')
 # Archivos malos: ninguno debe detener la presentación
 X = D/'fotos/Danados'; X.mkdir(parents=True, exist_ok=True)
 buena = next((D/'fotos/Cuenca').glob('*.jpg')).read_bytes()

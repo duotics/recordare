@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fechaDeNombre } from '../../src/main/nucleo/fechas.js';
-import { banco, disponibles, FIRMA_JPG, mostrar, ver } from './apoyo.js';
+import { banco, disponibles, FIRMA_JPG, mostrar, ver, jpegCon } from './apoyo.js';
 
 const nombres = (lista) => lista.map((e) => e.nombre).sort();
 
@@ -146,7 +146,7 @@ test('nombres con ñ, #, % y < se guardan, se sirven y se ven', async (t) => {
   const b = banco(t);
   const nombre = process.platform === 'win32' ? 'ñandú & niños #1 100%.jpg' : 'ñandú & <b>niños</b> #1 100%.jpg'.replace('</b>', '<b>');
   const carpeta = 'Año #2 100% [x] _ %';
-  const ruta = b.crear(`${carpeta}/${nombre}`);
+  const ruta = b.crear(`${carpeta}/${nombre}`, jpegCon());
   const n = await b.listo();
   const [e] = mostrar(n, 1);
   assert.equal(e.nombre, nombre);

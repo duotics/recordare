@@ -23,7 +23,7 @@ async function abrir(nombre, ajustes, { limpiar = true } = {}) {
 const base = { configurado: true, carpetas: [{ ruta: path.join(MUESTRAS, 'fotos'), subcarpetas: true }], segundos: 3, plantilla: 'completa', transicion: 'fundido', video: { sonido: false, maximoSegundos: 3 }, musica: { activa: true, carpeta: path.join(MUESTRAS, 'musica') }, ventana: { alAbrir: 'ventana', pantallaEncendida: false } };
 
 async function primeraVez() {
-  const a = await abrir('primera', null); await a.pag.waitForSelector('button', { timeout: 10_000 }); await espera(900); await a.foto('asistente');
+  const a = await abrir('primera', null); await a.pag.waitForSelector('#paneles button', { timeout: 10_000 }); await espera(900); await a.foto('asistente');
   ver('primera vez: aparece el asistente', (await a.pag.locator('#paneles').innerText()).trim().length > 20);
   ver('primera vez: sin errores', a.errores.length === 0, a.errores.slice(0, 3)); ver('primera vez: cierra sola', await a.cerrar());
 }
@@ -33,7 +33,7 @@ async function presentacion() {
   await espera(24_000); await a.foto('presentacion-2');
   const r = await a.pag.evaluate(async () => ({ e: await evocario.biblioteca.estadisticas(), p: (await evocario.biblioteca.problematicos(50)).map((x) => `${x.nombre}:${x.motivo}`), v: (await evocario.biblioteca.recientes(50)).map((x) => x.nombre), m: (await evocario.musica.lista()).length }));
   ver('presentación: cuenta la biblioteca', r.e.total + r.e.problematicos >= 35, { total: r.e.total, problematicos: r.e.problematicos });
-  ver('presentación: registra vistas sin repetir', r.v.length >= 4 && new Set(r.v).size === r.v.length, `${r.v.length} vistas`); ver('presentación: lee la música', r.m === 3, r.m);
+  ver('presentación: registra vistas sin repetir', r.v.length >= 4 && new Set(r.v).size === r.v.length, r.v); ver('presentación: lee la música', r.m === 3, r.m);
   ver('presentación: cierra sola', await a.cerrar());
   const b = await abrir('presentacion', null, { limpiar: false }); await espera(5500);
   const s = await b.pag.evaluate(async () => (await evocario.biblioteca.recientes(50)).map((x) => x.nombre));
@@ -44,8 +44,14 @@ async function danados() {
   const a = await abrir('danados', { ...base, segundos: 3, carpetas: [{ ruta: path.join(MUESTRAS, 'fotos/Danados'), subcarpetas: true }, { ruta: path.join(MUESTRAS, 'fotos/Raros'), subcarpetas: true }] });
   await espera(30_000); await a.foto('danados');
   const r = await a.pag.evaluate(async () => ({ p: (await evocario.biblioteca.problematicos(50)).map((x) => `${x.nombre}:${x.motivo}`), v: (await evocario.biblioteca.recientes(50)).map((x) => x.nombre), visible: Boolean(document.querySelector('#presentacion img, #presentacion video')) }));
-  ver('dañados: la presentación sigue', r.visible && r.v.length >= 4, r.v); ver('dañados: quedan anotados', r.p.length >= 7, r.p); ver('dañados: ninguno sano apartado', !r.p.some((x) => /pequena|panoramica|girada|ñandú/.test(x)), r.p);
+  ver('dañados: la presentación sigue', r.visible && r.v.length >= 4, r.v); ver('dañados: quedan anotados', r.p.length >= 7, r.p); ver('dañados: la foto cortada no se muestra', !r.v.includes('truncada.jpg'), r.v); ver('dañados: ninguno sano apartado', !r.p.some((x) => /pequena|panoramica|girada|ñandú/.test(x)), r.p);
   await a.cerrar();
+}
+async function heic() { // en el .exe instalado, el conversor corre desde dentro del paquete
+  const a = await abrir('heic', { ...base, carpetas: [{ ruta: path.join(MUESTRAS, 'fotos/Raros'), subcarpetas: true }] });
+  await espera(4000);
+  const r = await a.pag.evaluate(async () => { const e = (await evocario.presentacion.siguientes(20, [])).find((x) => x.nombre === 'iphone.heic'); if (!e) return 'no se ofreció'; const p = await evocario.presentacion.preparar(e.id); if (!p) return 'no se preparó'; const i = new Image(); i.src = p.url; await i.decode(); return `${i.naturalWidth}x${i.naturalHeight}`; });
+  ver('HEIC: se convierte y se ve', /^\d+x\d+$/.test(r), r); await a.cerrar();
 }
 async function videos() {
   const a = await abrir('videos', { ...base, tipos: { fotos: false, videos: true }, carpetas: [{ ruta: path.join(MUESTRAS, 'fotos/Videos'), subcarpetas: true }] });
@@ -53,6 +59,6 @@ async function videos() {
   await a.foto('video'); await espera(12_000); const n = await a.pag.evaluate(async () => (await evocario.biblioteca.recientes(20)).map((x) => x.nombre)); ver('video: pasa al siguiente', n.length >= 2, n); ver('video: ninguno apartado', (await a.pag.evaluate(async () => (await evocario.biblioteca.problematicos(9)).length)) === 0);
   await a.cerrar();
 }
-const casos = { primeraVez, presentacion, danados, videos };
+const casos = { primeraVez, presentacion, danados, heic, videos };
 const r = await Promise.allSettled(Object.entries(casos).map(async ([n, f]) => { try { await f(); } catch (e) { ver(`${n}: terminó`, false, String(e).slice(0, 300)); } }));
 console.log(fallos.length ? `\n${fallos.length} fallas` : '\nTodo bien'); process.exit(fallos.length ? 1 : 0);

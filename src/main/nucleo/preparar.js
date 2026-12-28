@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import exifr from 'exifr';
 import { extension, identificar, medidas, mimeDe } from './archivos.js';
+import { estaCompleta } from './completa.js';
 import { fechaDeExif, fechaProvisional } from './fechas.js';
 import { crearConversorHeic } from './heic.js';
 
@@ -124,6 +125,9 @@ export function crearPreparacion({ almacen, carpetaCache, ahora, limiteMs, topeC
       convertido = r.nombre;
       datos = r;
     } else if (mime.startsWith('image/')) {
+      let completa;
+      try { completa = await conLimite(estaCompleta({ ruta: f.ruta, cabecera, tamano, mime })); } catch (e) { return fallar(e.motivo ?? 'sin-acceso', e.code ?? e.message); }
+      if (!completa) return fallar('danado', 'La foto está cortada: le falta el final');
       datos = await datosDeImagen(cabecera, mime);
       if (cerrado()) return null;
     }
