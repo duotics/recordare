@@ -32,6 +32,12 @@ jobs:
       - run: npx electron-builder --win nsis --publish never
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: muestras, path: datos-muestras }
+      - name: El instalador y la app dicen su nombre
+        shell: pwsh
+        run: |
+          $i = (Get-Item dist/Recordare-Setup-*.exe).VersionInfo; $a = (Get-Item dist/win-unpacked/Recordare.exe).VersionInfo
+          "$($i.FileDescription) | $($i.ProductName) | $($a.FileDescription) | $($a.ProductName)"
+          if ($i.FileDescription -ne 'Instalador de Recordare' -or $i.ProductName -ne 'Recordare' -or $a.FileDescription -ne 'Recordare') { throw 'Nombre equivocado en las propiedades' }
       - name: Instalar en silencio
         shell: pwsh
         run: |

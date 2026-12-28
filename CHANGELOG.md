@@ -1,5 +1,10 @@
 # Cambios
 
+## 0.2.1 — 2026-12-28
+
+- El instalador ya no propone la carpeta «Evocario» al actualizar: la app queda en «Recordare».
+- En sus propiedades, el instalador se presenta como «Instalador de Recordare».
+
 ## 0.2.0 — 2026-12-28
 
 La app ahora se llama **Recordare** (antes Evocario). El instalador reemplaza la versión anterior y conserva tus ajustes y tu bitácora.

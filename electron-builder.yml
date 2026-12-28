@@ -1,5 +1,6 @@
 appId: dev.duotics.recordare
 productName: Recordare
+extraMetadata: { description: Instalador de Recordare } # es el nombre con que Windows presenta el instalador
 copyright: Copyright © 2026 DUOTICS
 directories: { output: dist, buildResources: recursos }
 files:
