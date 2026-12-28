@@ -1,10 +1,10 @@
 // Lleva el código de WSL a Windows y lo ejecuta allí. Uso: node scripts/win.mjs abrir|pruebas|captura|instalador
-// Destino: %LOCALAPPDATA%\evocario-dev (carpeta propia de este guion; se puede borrar sin perder nada).
+// Destino: %LOCALAPPDATA%\<carpeta del repo>-dev (carpeta propia de este guion; se puede borrar sin perder nada).
 import { execFileSync, spawnSync } from 'node:child_process'; import crypto from 'node:crypto'; import fs from 'node:fs'; import path from 'node:path';
 const accion = process.argv[2] ?? 'abrir'; const RAIZ = path.resolve(import.meta.dirname, '..');
 const cmd = (o, cwd = '/mnt/c', opciones = {}) => spawnSync('cmd.exe', ['/d', '/c', o], { cwd, stdio: 'inherit', ...opciones });
 const local = execFileSync('cmd.exe', ['/d', '/c', 'echo %LOCALAPPDATA%'], { cwd: '/mnt/c', stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
-const destinoWin = `${local}\\evocario-dev`; const destino = execFileSync('wslpath', ['-u', destinoWin]).toString().trim();
+const destinoWin = `${local}\\${path.basename(RAIZ)}-dev`; const destino = execFileSync('wslpath', ['-u', destinoWin]).toString().trim();
 fs.mkdirSync(destino, { recursive: true });
 const r = spawnSync('rsync', ['-rt', '--delete', '--exclude=node_modules', '--exclude=.git', '--exclude=dist', '--exclude=datos-*', '--exclude=.instalado', '--exclude=capturas', `${RAIZ}/`, `${destino}/`], { stdio: 'inherit' });
 if (r.status) process.exit(r.status);

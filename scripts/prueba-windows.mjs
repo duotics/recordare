@@ -1,5 +1,5 @@
 // Prueba de punta a punta en Windows con la app real (o el .exe instalado). La ventana queda fuera de la pantalla.
-// Lo llama: npm run win:captura -- --muestras=<carpeta en WSL> [--exe=<ruta de Evocario.exe>]
+// Lo llama: npm run win:captura -- --muestras=<carpeta en WSL> [--exe=<ruta de Evocario.exe>] [--solo=videos,heic]
 import { spawn } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path'; import { chromium } from 'playwright-core';
 const arg = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3);
 const AQUI = path.resolve(import.meta.dirname, '..'); const MUESTRAS = path.join(AQUI, 'datos-muestras'); const SALIDA = path.join(AQUI, 'capturas');
@@ -59,6 +59,11 @@ async function videos() {
   await a.foto('video'); await espera(12_000); const n = await a.pag.evaluate(async () => (await evocario.biblioteca.recientes(20)).map((x) => x.nombre)); ver('video: pasa al siguiente', n.length >= 2, n); ver('video: ninguno apartado', (await a.pag.evaluate(async () => (await evocario.biblioteca.problematicos(9)).length)) === 0);
   await a.cerrar();
 }
-const casos = { primeraVez, presentacion, danados, heic, videos };
+async function arranque() { // solo con --solo=arranque: medir con otras copias abiertas no sirve
+  const t = []; for (let i = 0; i < 3; i++) { const a = await abrir('arranque', i ? null : base, { limpiar: !i }); await a.pag.waitForFunction(() => document.querySelector('#presentacion img, #presentacion video'), null, { timeout: 15_000 }); t.push(Date.now() - a.t0); await espera(1200); await a.cerrar(); }
+  ver('arranque: primera foto en menos de 5 s', t.at(-1) < 5000, t.map((x) => `${x} ms`));
+}
+const todos = { primeraVez, presentacion, danados, heic, videos, arranque }; const solo = arg('solo')?.split(',') ?? Object.keys(todos).filter((n) => n !== 'arranque');
+const casos = Object.fromEntries(solo.map((n) => [n, todos[n]]));
 const r = await Promise.allSettled(Object.entries(casos).map(async ([n, f]) => { try { await f(); } catch (e) { ver(`${n}: terminó`, false, String(e).slice(0, 300)); } }));
 console.log(fallos.length ? `\n${fallos.length} fallas` : '\nTodo bien'); process.exit(fallos.length ? 1 : 0);
