@@ -243,6 +243,11 @@ legend.pn-subtitulo + * { clear: both; }
 .pn-vacio strong { color: var(--bien); font-size: var(--t-l); }
 .pn-lista:empty { display: none; }
 
+/* ---------- Créditos ---------- */
+.pn-creditos { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--e-1) var(--e-4); padding: var(--e-3) var(--e-5); border-top: 1px solid rgb(255 255 255 / .12); font-size: var(--t-s); color: var(--texto-2); }
+.pn-enlace { padding: 2px 0; border: 0; background: none; color: var(--texto); font: inherit; font-weight: 600; text-decoration: underline; text-decoration-color: rgb(255 255 255 / .35); text-underline-offset: 3px; cursor: pointer; }
+.pn-enlace:hover { text-decoration-color: currentColor; }
+
 /* ---------- Pantallas bajas o angostas ---------- */
 @media (max-height: 800px) {
   .pn-asistente { padding: var(--e-3); }

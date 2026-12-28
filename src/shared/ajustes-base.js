@@ -15,6 +15,7 @@ export const AJUSTES_BASE = Object.freeze({
   version: 1,
   configurado: false,
   carpetas: [], // [{ ruta: string, subcarpetas: boolean }]
+  sincronizar: true, // buscar cambios al abrir y cada pocos minutos; apagado, solo con el botón
   tipos: { fotos: true, videos: true },
   orden: 'aleatorio',
   repetir: true, // al terminar una vuelta, empezar otra
@@ -24,7 +25,7 @@ export const AJUSTES_BASE = Object.freeze({
   fondo: 'desenfoque',
   video: { sonido: true, volumen: 0.8, maximoSegundos: 0 }, // 0 = completo
   musica: { activa: false, carpeta: null, volumen: 0.4, aleatoria: true, bajarConVideo: true },
-  datos: { fecha: true, carpeta: false, reloj: false },
+  datos: { fecha: true, carpeta: false, reloj: false, nueva: true },
   ventana: { alAbrir: 'completa', iniciarConWindows: false, pantallaEncendida: true },
 });
 
@@ -54,6 +55,7 @@ export function normalizarAjustes(entrada) {
     version: b.version,
     configurado: bool(e.configurado, false) && carpetas.length > 0,
     carpetas,
+    sincronizar: bool(e.sincronizar, b.sincronizar),
     tipos,
     orden: uno(e.orden, OPCIONES.orden, b.orden),
     repetir: bool(e.repetir, b.repetir),
@@ -73,7 +75,7 @@ export function normalizarAjustes(entrada) {
       aleatoria: bool(m.aleatoria, b.musica.aleatoria),
       bajarConVideo: bool(m.bajarConVideo, b.musica.bajarConVideo),
     },
-    datos: { fecha: bool(d.fecha, b.datos.fecha), carpeta: bool(d.carpeta, b.datos.carpeta), reloj: bool(d.reloj, b.datos.reloj) },
+    datos: { fecha: bool(d.fecha, b.datos.fecha), carpeta: bool(d.carpeta, b.datos.carpeta), reloj: bool(d.reloj, b.datos.reloj), nueva: bool(d.nueva, b.datos.nueva) },
     ventana: {
       alAbrir: uno(w.alAbrir, OPCIONES.alAbrir, b.ventana.alAbrir),
       iniciarConWindows: bool(w.iniciarConWindows, b.ventana.iniciarConWindows),

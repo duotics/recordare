@@ -2,6 +2,9 @@
 import { randomUUID } from 'node:crypto';
 import { ORIGEN } from './protocolo.js';
 
+// Lo único que la app abre fuera, y solo cuando alguien pulsa el enlace.
+const ENLACES = { duotics: 'https://duotics.dev', proyecto: 'https://github.com/duotics/recordare', descargas: 'https://github.com/duotics/recordare/releases/latest' };
+
 const entero = (v) => { const n = Number(v); if (!Number.isSafeInteger(n) || n < 1) throw new TypeError('Identificador no válido'); return n; };
 const limite = (v, max, d) => (Number.isFinite(v) ? Math.min(max, Math.max(1, Math.floor(v))) : d);
 const lista = (v) => (Array.isArray(v) ? v.slice(0, 500).map(entero) : []);
@@ -50,6 +53,7 @@ export function atenderInterfaz({ electron, nucleo, almacen, ventana, escanear, 
     'ventana.minimizar': () => ventana().minimize(),
     'ventana.cerrar': () => ventana().close(),
     'app.info': () => ({ version: app.getVersion() }),
+    'app.abrir': async (cual) => { if (!Object.hasOwn(ENLACES, cual)) throw new TypeError('Enlace no permitido'); await shell.openExternal(ENLACES[cual]); },
   };
   for (const [canal, accion] of Object.entries(acciones)) {
     ipcMain.handle(canal, async (evento, ...datos) => {

@@ -5,6 +5,7 @@ import { crearPresentacion } from '/src/renderer/presentacion/index.js';
 const op = JSON.parse(new URLSearchParams(location.search).get('opciones') ?? '{}');
 const puente = (window.recordare = await crearPuenteFalso(op));
 const { elementos } = await (await fetch('/api/biblioteca')).json();
+for (const e of elementos) if (op.nuevas?.includes(e.nombre)) e.nueva = true;
 window.eventos = [];
 window.pedidos = [];
 

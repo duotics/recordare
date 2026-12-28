@@ -45,6 +45,11 @@ export function crearSeleccion({ almacen, azar, ahora }) {
     return [...salida.values()];
   }
 
+  /** Las que aparecieron después en una carpeta ya conocida y nunca se han visto, de la última en llegar hacia atrás. */
+  const llegadas = (c) => c.tipos.flatMap((t) => q(`SELECT * FROM archivos
+      WHERE tipo = ? AND llegada IS NOT NULL AND vistas = 0 AND listo = 1 AND turno < ? AND ${NO_EN} ORDER BY llegada DESC LIMIT ?`)
+    .all(t, almacen.vuelta() + 1, json(c.excluidos), CANDIDATAS));
+
   /** La que menos se parece (carpeta y día) a las últimas mostradas. */
   function distinta(lista, anteriores) {
     let mejor, puntos = Infinity;
@@ -115,8 +120,9 @@ export function crearSeleccion({ almacen, azar, ahora }) {
       }
       if (quedan) {
         const fuera = json(c.excluidos);
-        // Una de cada tres: primero las que nunca se han visto.
-        let lista = cuenta++ % 3 === 0 ? candidatas(pendientes, vuelta, vuelta + 1, fuera, true) : [];
+        // Una de cada tres: las recién llegadas y, si no hay, las que nunca se han visto.
+        let lista = [];
+        if (cuenta++ % 3 === 0) { lista = llegadas(c); if (!lista.length) lista = candidatas(pendientes, vuelta, vuelta + 1, fuera, true); }
         if (!lista.length) lista = candidatas(pendientes, vuelta, vuelta + 1, fuera);
         if (lista.length) {
           const f = distinta(lista, c.anteriores);
@@ -143,8 +149,8 @@ export function crearSeleccion({ almacen, azar, ahora }) {
     let pesos;
     while (c.elegidos.length < c.n) {
       const fuera = json(c.excluidos);
-      let lista = [];
-      if (azar() < 0.6) {
+      let lista = cuenta++ % 3 === 0 ? llegadas(c) : [];
+      if (lista.length) { /* primero las recién llegadas */ } else if (azar() < 0.6) {
         const recientes = c.tipos.flatMap((t) => q(`SELECT * FROM archivos INDEXED BY i_nueva_fecha
           WHERE listo = 1 AND tipo = ? AND nueva = 1 AND ${NO_EN} ORDER BY tomada DESC LIMIT 40`).all(t, fuera));
         for (let i = 0; i < CANDIDATAS && recientes.length; i++) lista.push(recientes.splice(Math.floor(azar() * recientes.length), 1)[0]);

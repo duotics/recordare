@@ -103,7 +103,7 @@ export const PORCENTAJES = Array.from({ length: 21 }, (_, i) => i / 20);
 export const porcentaje = (v) => `${Math.round(v * 100)} %`;
 
 const ORDENES = {
-  aleatorio: ['Todas por igual', 'Al azar, pero ninguna se repite hasta que salgan todas', 'barajar'],
+  aleatorio: ['Todas por igual', 'Al azar, sin repetir ninguna hasta que salgan todas. Tus favoritas salen dos veces', 'barajar'],
   nuevas: ['Primero las no vistas', 'Lo que aún no has visto va delante; después, todas por igual', 'nuevo'],
   continuo: ['En orden de fecha', 'De la más antigua a la más nueva, y sigue donde te quedaste', 'fecha'],
   recuerdos: ['Un día como hoy', 'Fotos de estas fechas en otros años', 'recuerdo'],

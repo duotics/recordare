@@ -31,7 +31,8 @@ Dos tareas nunca comparten un archivo. No hacer commits: los hace el orquestador
   nombre: 'IMG_2031.jpg', carpeta: 'Playa 2024',   // solo el nombre de la carpeta, no la ruta
   tomada: '2024-08-10T15:22:00' | null,            // hora local, sin zona; null si no viene del EXIF ni del nombre
   ancho: 4032 | null, alto: 3024 | null,           // ya con la rotación EXIF aplicada
-  favorita: false, vistas: 0, ultimaVista: '2026-12-28T16:00:00.000Z' | null }
+  favorita: false, vistas: 0, ultimaVista: '2026-12-28T16:00:00.000Z' | null,
+  nueva: false }                                   // apareció en una carpeta ya conocida y es la primera vez que se muestra
 ```
 
 ## Continuidad — la presentación nunca se detiene por un archivo
@@ -69,7 +70,7 @@ export async function crearNucleo({ rutaBd, carpetaCache, azar = Math.random, ah
   reintentar(ids | 'todos') -> number                    // los devuelve a la presentación
   rutaDe(id) -> string | null
   estadisticas({ tipos }) -> { total, fotos, videos, vistas, nuncaVistas, favoritas, ocultas, problematicos,
-                      vuelta: { numero, mostradas, pendientes }, porDia: [{ dia: '2026-12-28', vistas }] /* 30 días */ }
+                      vuelta: { numero, mostradas, pendientes }, sincronizada: { en, nuevas } | null, porDia: [{ dia: '2026-12-28', vistas }] /* 30 días */ }
   recientes(limite) -> [{ ...Elemento, vistaEn }]
   ocultas(limite) -> Elemento[]
   reiniciarVuelta(), borrarHistorial()
@@ -94,7 +95,7 @@ biblioteca.problematicos(n) · .reintentar(ids | 'todos')
 // recientes, ocultas y problematicos agregan a cada elemento `miniatura: 'medio://miniatura/<id>'` (JPEG chico; 404 si no se puede)
 musica.lista() -> [{ id, nombre, url: 'medio://musica/<id>' }]
 ventana.estado() -> { completa, maximizada } · .completa(valor?) · .minimizar() · .cerrar() · .alCambiar(cb)
-app.info() -> { version }
+app.info() -> { version } · app.abrir('duotics' | 'proyecto' | 'descargas')   // únicos enlaces; se abren en el navegador
 ```
 Todos los `al…(cb)` devuelven una función para dejar de escuchar.
 

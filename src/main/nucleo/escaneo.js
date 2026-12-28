@@ -36,7 +36,10 @@ export function crearEscaneo({ almacen, clave, azar, ahora }) {
     q(`UPDATE archivos SET espera = ? WHERE presente = 1 AND activo = 1 AND ${p.sql}`).run(ahora().getTime() + ESPERA_SIN_ACCESO, ...p.datos);
   }
 
-  function guardar(dir, carpeta, encontrados, resumen) {
+  /** ¿Es de verdad nueva, o la misma que cambió de carpeta o de nombre de carpeta? */
+  const yaEstaba = (f) => Boolean(q('SELECT 1 FROM archivos WHERE nombre = ? AND tamano = ? AND mtime = ? AND clave <> ?').get(f.nombre, f.tamano, f.mtime, f.clave));
+
+  function guardar(dir, carpeta, encontrados, resumen, conocida) {
     tx(() => {
       const previas = new Map(q('SELECT id, clave, tamano, mtime, presente, activo, espera FROM archivos WHERE clave IN (SELECT value FROM json_each(?))')
         .all(JSON.stringify(encontrados.map((f) => f.clave))).map((f) => [f.clave, f]));
@@ -49,6 +52,7 @@ export function crearEscaneo({ almacen, clave, azar, ahora }) {
           q(`INSERT OR IGNORE INTO archivos (ruta, clave, dir, nombre, carpeta, tipo, tamano, mtime, tomada, fechada, turno, paso)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
             .run(f.ruta, f.clave, dir, f.nombre, carpeta, tipoDe(f.nombre), f.tamano, f.mtime, tomada(), fechada(), vuelta + azar(), pase);
+          if (conocida && !yaEstaba(f)) q('UPDATE archivos SET llegada = ? WHERE clave = ?').run(hoy.getTime(), f.clave);
           resumen.nuevas++;
           continue;
         }
@@ -94,6 +98,9 @@ export function crearEscaneo({ almacen, clave, azar, ahora }) {
     almacen.escribir('raices', JSON.stringify(raices.map((r) => r.ruta)));
     activarSegun(raices);
 
+    // Lo que trae una carpeta la primera vez no es «nuevo»: solo lo que aparece en ella después.
+    const huella = (r) => `${r.clave}|${r.subcarpetas}`;
+    const conocidas = new Set(JSON.parse(almacen.leer('conocidas', '[]')));
     const listados = new Set(); // directorios ya leídos: las carpetas que se solapan no se recorren dos veces
     const fallidos = [];
     const arboles = []; // rutas reales ya cubiertas, para no seguir enlaces en bucle
@@ -169,7 +176,7 @@ export function crearEscaneo({ almacen, clave, azar, ahora }) {
             } catch { resumen.errores++; }
           });
           if (cancelado()) return terminar();
-          guardar(dir, carpeta, buenos, resumen);
+          guardar(dir, carpeta, buenos, resumen, conocidas.has(huella(raiz)));
           encontradas += trozo.length;
           avisar(carpeta);
           await new Promise(setImmediate);
@@ -198,6 +205,9 @@ export function crearEscaneo({ almacen, clave, azar, ahora }) {
         if (listados.has(dir) || fallidos.some((f) => contiene(f, dir))) continue;
         resumen.quitadas += Number(q('UPDATE archivos SET presente = 0 WHERE dir = ? AND presente = 1 AND activo = 1').run(dir).changes);
       }
+      // Se olvida la carpeta que se quitó de la lista: si vuelve, lo suyo no es «nuevo». La que falló hoy se conserva.
+      almacen.escribir('conocidas', JSON.stringify(raices.filter((r) => !fallidos.includes(r.clave) || conocidas.has(huella(r))).map(huella)));
+      almacen.escribir('sincronizada', JSON.stringify({ en: ahora().toISOString(), nuevas: resumen.nuevas }));
     });
     return terminar();
   }

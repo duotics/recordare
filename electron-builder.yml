@@ -23,6 +23,7 @@ win:
 nsis:
   guid: 49fbbc1d-8fbd-5819-ad54-ab3c0cde5fa1 # el de la 0.1.0 (Evocario): así el instalador la reemplaza en vez de dejar dos apps
   oneClick: false
+  include: recursos/instalador.nsh
   perMachine: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: always

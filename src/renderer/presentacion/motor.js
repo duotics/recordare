@@ -168,7 +168,8 @@ export function crearMotor({ contenedor, puente, ajustes: iniciales, tiempos, az
   function anunciar() {
     const color = tinte(escena.principal);
     document.documentElement.style.setProperty('--tinte', color);
-    alMostrar({ elemento: escena.principal.elemento, plantilla: escena.nombre, tinte: color });
+    const visibles = escena.vista.visibles().map((m) => m.elemento);
+    alMostrar({ elemento: escena.principal.elemento, plantilla: escena.nombre, tinte: color, nuevas: visibles.filter((e) => e.nueva).length, juntas: visibles.length });
   }
 
   const paso = () => ({

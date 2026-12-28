@@ -78,12 +78,12 @@ test('buscar cambios muestra el avance y el resumen', async () => {
   await p.click('.pn-buscar');
   await p.waitForSelector('.pn-escaneo :text("Buscando…")');
   assert.equal(await p.getAttribute('.pn-buscar', 'aria-disabled'), 'true');
-  await p.waitForSelector('.pn-escaneo :text("Listo: 12.480 archivos.")');
+  await p.waitForSelector('.pn-escaneo :text("Al día: 12.480 archivos.")');
   assert.match(await p.textContent('.pn-escaneo'), /12\.480 nuevos.*3 que no se pudieron leer/s);
   assert.equal(await p.getAttribute('.pn-buscar', 'aria-disabled'), 'false');
   // Un escaneo que arranca solo (el proceso principal, al cambiar carpetas) también se ve.
   await p.evaluate(() => window.recordare.biblioteca.escanear());
-  await p.waitForSelector('.pn-escaneo :text("Listo")');
+  await p.waitForSelector('.pn-escaneo :text("Al día")');
 });
 
 test('deslizador: mientras se arrastra guarda cada 250 ms, no en cada paso', async () => {
@@ -173,4 +173,24 @@ test('las pestañas se recorren con flechas y «seccion» abre donde se pide', a
   await abrir('problematicos');
   assert.equal(await activa(), 'bitacora');
   assert.equal(await p.getAttribute('.pn-chip[aria-pressed=true]', 'data-vista'), 'problematicos');
+});
+
+test('sincronizar: se puede apagar, y dice cuándo fue la última vez', async () => {
+  await abrir('carpetas');
+  await p.waitForSelector('.pn-escaneo :text("Sincronizado hace 12 minutos.")');
+  assert.match(await p.textContent('.pn-escaneo'), /3 archivos nuevos/);
+  await p.click('.pn-fila:has([data-clave=sincronizar])');
+  assert.deepEqual(await ultimo(), { sincronizar: false });
+  b.sinErrores();
+});
+
+test('créditos: a la vista en todas las secciones, con enlaces fijos', async () => {
+  for (const s of ['carpetas', 'bitacora']) {
+    await abrir(s);
+    await p.waitForSelector('.pn-creditos :text("Recordare 0.2.0")');
+    assert.match(await p.textContent('.pn-creditos'), /Desarrollado por DUOTICS/);
+    await p.click('.pn-enlace:text("duotics.dev")');
+    assert.deepEqual((await p.evaluate(() => window.registro.otros)).at(-1), ['abrir', 'duotics']);
+  }
+  b.sinErrores();
 });

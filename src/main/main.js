@@ -7,11 +7,11 @@ import { atenderInterfaz } from './ipc.js';
 import { crearNucleo } from './nucleo/index.js';
 import { ESQUEMAS, ORIGEN, atenderApp, atenderMedios } from './protocolo.js';
 import { crearRegistro } from './registro.js';
+import { crearSincronizacion } from './sincronizar.js';
 
 const { app, BrowserWindow, Menu, nativeImage, powerSaveBlocker, protocol, screen, session } = electron;
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const OCULTA = process.env.RECORDARE_OCULTA === '1'; // pruebas: ventana fuera de la pantalla y sin foco
-const CADA_ESCANEO = 60 * 60 * 1000;
 
 if (process.env.RECORDARE_DATOS) app.setPath('userData', path.resolve(process.env.RECORDARE_DATOS));
 const datos = app.getPath('userData');
@@ -52,7 +52,12 @@ async function iniciar() {
   const ajustarInicio = () => { if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: almacen.leer().ventana.iniciarConWindows }); };
 
   let canal;
-  const escanear = async () => {
+  let enCurso = null;
+  const escanear = () => {
+    const este = recorrer().finally(() => { if (enCurso === este) enCurso = null; });
+    return (enCurso = este);
+  };
+  const recorrer = async () => {
     const { carpetas } = almacen.leer();
     canal.avisar('biblioteca.progreso', { activo: true, encontradas: 0, carpeta: '' });
     let ultimo = 0; let resumen = null;
@@ -63,17 +68,19 @@ async function iniciar() {
       if (!resumen?.cancelado) canal.avisar('biblioteca.progreso', { activo: false, encontradas: resumen?.total ?? ultimo, carpeta: '', resumen });
     }
   };
+  const sincronizacion = crearSincronizacion({ escanear: () => enCurso ?? escanear(), alFallar: (e) => registro('Sincronización', e) });
   const alGuardarAjustes = (antes, despues) => {
     ajustarPantalla();
     if (antes.ventana.iniciarConWindows !== despues.ventana.iniciarConWindows) ajustarInicio();
     if (despues.configurado && JSON.stringify(antes.carpetas) !== JSON.stringify(despues.carpetas)) escanear().catch((e) => registro('Escaneo', e));
+    sincronizacion.ajustar(despues.configurado && despues.sincronizar);
   };
   canal = atenderInterfaz({ electron, nucleo, almacen, ventana: () => ventana, escanear, alGuardarAjustes, registro });
 
   const { ventana: preferida, configurado } = almacen.leer();
   const area = screen.getPrimaryDisplay().workAreaSize;
   ventana = new BrowserWindow({
-    width: OCULTA ? 1920 : Math.min(1440, area.width), height: OCULTA ? 1080 : Math.min(860, area.height), minWidth: 720, minHeight: 480,
+    width: OCULTA ? 1920 : Math.min(1440, area.width), height: OCULTA ? 1080 : Math.min(860, area.height), minWidth: Math.min(720, area.width), minHeight: Math.min(480, area.height),
     ...(OCULTA && { x: -10000, y: -10000, skipTaskbar: true, frame: false, enableLargerThanScreen: true, focusable: false }),
     show: false, title: 'Recordare', backgroundColor: '#0b0d12', autoHideMenuBar: true, icon: path.join(RAIZ, 'recursos/icono.png'),
     webPreferences: { preload: path.join(RAIZ, 'src/preload/preload.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false, backgroundThrottling: !OCULTA },
@@ -107,7 +114,6 @@ async function iniciar() {
   ventana.on('closed', () => { ventana = null; ajustarPantalla(); });
 
   await ventana.loadURL(`${ORIGEN}/src/renderer/index.html`);
-  if (configurado) setTimeout(() => escanear().catch((e) => registro('Escaneo', e)), 2500);
-  const reloj = setInterval(() => { if (almacen.leer().configurado) escanear().catch((e) => registro('Escaneo', e)); }, CADA_ESCANEO);
-  app.on('will-quit', () => { clearInterval(reloj); nucleo.cerrar(); });
+  if (configurado) { ajustarInicio(); sincronizacion.ajustar(almacen.leer().sincronizar); }
+  app.on('will-quit', () => { sincronizacion.parar(); nucleo.cerrar(); });
 }

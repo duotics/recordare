@@ -1,6 +1,6 @@
 // Panel lateral de ajustes sobre la presentación. Guarda cada cambio al vuelo.
 import { OPCIONES, LIMITES, mezclarAjustes, normalizarAjustes } from '../../shared/ajustes-base.js';
-import { h, icono, cifra, plural, duracion, atraparTeclado, idUnico } from './dom.js';
+import { h, icono, cifra, plural, duracion, atraparTeclado, idUnico, hace } from './dom.js';
 import { bloqueCarpetas, selectorPlantilla, selectorFondo, deslizadorSegundos, selectorOrden, bloqueMusica, bloquePantalla,
   filaInterruptor, filaDeslizador, grupoOpciones, PORCENTAJES, porcentaje } from './controles.js';
 import { seccionBitacora } from './bitacora.js';
@@ -15,6 +15,11 @@ const SECCIONES = [
 ];
 const TRANSICIONES = { fundido: 'Fundido', deslizar: 'Deslizar', zoom: 'Zoom', desenfoque: 'Desenfoque', variada: 'Variada' };
 const MAXIMOS = [0, 10, 15, 20, 30, 45, 60, 90, 120, 180, 300, 600].filter((n) => n <= LIMITES.maximoSegundos[1]);
+
+/** Quién la hace. Los enlaces se abren en el navegador; la app no se conecta a nada. */
+export function enlace(puente, cual, texto) {
+  return h('button', { type: 'button', clase: 'pn-enlace', role: 'link', onclick: () => { puente.app.abrir(cual).catch(() => {}); } }, texto);
+}
 
 /** Admite «Presentación», «musica», «problematicos»… y devuelve [sección, vista de la bitácora]. */
 function destino(seccion) {
@@ -61,6 +66,12 @@ export function montarAjustes(raiz, { puente, ajustes, seccion }) {
     };
 
     // --- Armazón ---
+    function creditos() {
+      const version = h('span', {}, 'Recordare');
+      puente.app.info().then((i) => { version.textContent = `Recordare ${i.version}`; }).catch(() => {});
+      return h('footer', { clase: 'pn-creditos' }, h('span', {}, version, ' · ', enlace(puente, 'descargas', 'Descargas')),
+        h('span', {}, 'Desarrollado por DUOTICS · ', enlace(puente, 'duotics', 'duotics.dev')));
+    }
     const idTitulo = idUnico('pn-ajustes');
     const idPanel = idUnico('pn-contenido');
     const contenido = h('div', { clase: 'pn-contenido', id: idPanel, role: 'tabpanel' });
@@ -78,7 +89,7 @@ export function montarAjustes(raiz, { puente, ajustes, seccion }) {
     const marco = h('div', { clase: 'pn-marco-panel' },
       h('header', { clase: 'pn-panel-cabeza' }, h('h2', { id: idTitulo }, 'Ajustes'),
         h('button', { type: 'button', clase: 'boton boton--icono pn-cerrar', 'aria-label': 'Cerrar ajustes', title: 'Cerrar (Esc)', onclick: () => cerrar() }, icono('cerrar'))),
-      barra, contenido, aviso);
+      barra, contenido, aviso, creditos());
     const panel = h('aside', { clase: 'vidrio pn-panel', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': idTitulo, tabIndex: -1 }, marco);
     let pulsadoEnVelo = false;
     const velo = h('div', { clase: 'pn-velo',
@@ -114,6 +125,7 @@ export function montarAjustes(raiz, { puente, ajustes, seccion }) {
 
     // --- Escaneo ---
     let cajaEscaneo = null;
+    let ultima = null; // { en, nuevas }
     function pintarEscaneo() {
       if (!cajaEscaneo) return;
       const { estado, detalle, boton, barraProgreso } = cajaEscaneo;
@@ -124,9 +136,9 @@ export function montarAjustes(raiz, { puente, ajustes, seccion }) {
       if (escaneo?.error) { estado.textContent = 'No se pudo completar la búsqueda.'; detalle.textContent = ''; }
       else if (activo) { estado.textContent = `Buscando… ${plural(escaneo.encontradas ?? 0, 'archivo', 'archivos')}`; detalle.textContent = escaneo.carpeta ?? ''; }
       else if (r) {
-        estado.textContent = r.cancelado ? 'Búsqueda interrumpida.' : `Listo: ${plural(r.total, 'archivo', 'archivos')}.`;
+        estado.textContent = r.cancelado ? 'Búsqueda interrumpida.' : `Al día: ${plural(r.total, 'archivo', 'archivos')}.`;
         detalle.textContent = r.cancelado ? '' : [plural(r.nuevas, 'nuevo', 'nuevos'), plural(r.cambiadas, 'cambiado', 'cambiados'), `${cifra(r.quitadas)} que ya no ${r.quitadas === 1 ? 'está' : 'están'}`, r.errores ? `${cifra(r.errores)} que no se pudieron leer` : null].filter(Boolean).join(' · ');
-      } else { estado.textContent = 'Recordare busca fotos nuevas en tus carpetas.'; detalle.textContent = ''; }
+      } else { estado.textContent = ultima ? `Sincronizado ${hace(ultima.en)}.` : 'Aún no se ha sincronizado.'; detalle.textContent = ultima?.nuevas ? plural(ultima.nuevas, 'archivo nuevo', 'archivos nuevos') : ''; }
     }
     let biblioteca = null;
     const dejarProgreso = puente.biblioteca.alProgreso((p) => {
@@ -149,10 +161,14 @@ export function montarAjustes(raiz, { puente, ajustes, seccion }) {
       const estado = h('p', { clase: 'pn-fila-titulo', role: 'status' });
       const detalle = h('p', { clase: 'pn-nota' });
       const barraProgreso = h('div', { clase: 'pn-medidor pn-medidor--espera', 'aria-hidden': 'true', hidden: true }, h('i'));
-      const boton = h('button', { type: 'button', clase: 'boton pn-buscar', onclick: () => { if (boton.getAttribute('aria-disabled') !== 'true') escanear(); } }, icono('reintentar'), 'Buscar cambios ahora');
+      const boton = h('button', { type: 'button', clase: 'boton pn-buscar', onclick: () => { if (boton.getAttribute('aria-disabled') !== 'true') escanear(); } }, icono('reintentar'), 'Sincronizar ahora');
       cajaEscaneo = { estado, detalle, boton, barraProgreso };
       pintarEscaneo();
-      return h('div', { clase: 'pn-escaneo' }, estado, detalle, barraProgreso, boton);
+      puente.biblioteca.estadisticas().then((e) => { ultima = e.sincronizada ?? null; pintarEscaneo(); }).catch(() => {});
+      return h('div', { clase: 'pn-bloque' }, h('h3', { clase: 'pn-subtitulo' }, 'Fotos nuevas'),
+        filaInterruptor({ texto: 'Sincronizar automáticamente', detalle: 'Al abrir y cada pocos minutos. Si lo apagas, solo cuando pulses el botón', clave: 'sincronizar', activo: actuales.sincronizar,
+          alCambiar: (sincronizar) => ctx.cambiar({ sincronizar }) }).fila,
+        h('div', { clase: 'pn-escaneo' }, estado, detalle, barraProgreso, boton));
     }
 
     // --- Secciones ---
@@ -165,7 +181,7 @@ export function montarAjustes(raiz, { puente, ajustes, seccion }) {
           opciones: OPCIONES.transicion.map((v) => ({ valor: v, titulo: TRANSICIONES[v] })), alCambiar: (transicion) => ctx.cambiar({ transicion }) }),
         deslizadorSegundos(ctx),
         h('h3', { clase: 'pn-subtitulo' }, 'Datos sobre la foto'),
-        [['fecha', 'Fecha en que se tomó'], ['carpeta', 'Nombre de la carpeta'], ['reloj', 'Reloj']].map(([clave, texto]) =>
+        [['fecha', 'Fecha en que se tomó'], ['carpeta', 'Nombre de la carpeta'], ['reloj', 'Reloj'], ['nueva', 'Insignia «Nueva» en las recién llegadas']].map(([clave, texto]) =>
           filaInterruptor({ texto, clave, activo: actuales.datos[clave], alCambiar: (v) => ctx.cambiar({ datos: { [clave]: v } }) }).fila),
       ],
       orden: () => [selectorOrden(ctx),
@@ -178,11 +194,7 @@ export function montarAjustes(raiz, { puente, ajustes, seccion }) {
         h('h3', { clase: 'pn-subtitulo' }, 'Música'),
         bloqueMusica(ctx, { completo: true }),
       ],
-      pantalla: () => {
-        const version = h('p', { clase: 'pn-nota' });
-        puente.app?.info().then((i) => { version.textContent = `Recordare ${i.version}`; }).catch(() => {});
-        return [bloquePantalla(ctx), version];
-      },
+      pantalla: () => [bloquePantalla(ctx)],
       bitacora: (vista) => {
         biblioteca = seccionBitacora(ctx, { vista, raizScroll: contenido });
         limpiar.push(() => { biblioteca.destruir(); biblioteca = null; });

@@ -32,9 +32,9 @@ export function crearPresentacion(raiz, { puente, ajustes: iniciales, alConfigur
     silenciado: () => silencio,
     alSonar: (v) => musica.atenuar(v),
     alVacio: (motivo) => alSinContenido?.(motivo),
-    alMostrar({ elemento, plantilla }) {
+    alMostrar({ elemento, plantilla, nuevas, juntas }) {
       hayFoto = Boolean(elemento);
-      datos.poner(elemento, plantilla);
+      datos.poner(elemento, plantilla, { nuevas, juntas });
       pintarControles();
     },
   });

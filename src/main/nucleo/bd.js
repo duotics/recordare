@@ -63,7 +63,12 @@ const MIGRACIONES = [`
   CREATE INDEX i_historial_dia ON historial (dia);
 
   CREATE TABLE estado (clave TEXT PRIMARY KEY, valor TEXT NOT NULL);
-`, marcarFechasFiables];
+`, marcarFechasFiables, `
+  -- «llegada»: cuándo apareció en una carpeta que ya se conocía; NULL = venía con ella. De aquí sale la insignia «Nueva».
+  ALTER TABLE archivos ADD COLUMN llegada INTEGER;
+  CREATE INDEX i_llegada ON archivos (tipo, llegada) WHERE llegada IS NOT NULL AND vistas = 0 AND listo = 1;
+  CREATE INDEX i_igual ON archivos (nombre, tamano);
+`];
 
 // «fechada» = «tomada» viene del EXIF o del nombre; si no, es la de modificación y solo sirve para ordenar.
 // Con DEFAULT para que la versión 0.1.0 pueda seguir insertando sobre esta base.

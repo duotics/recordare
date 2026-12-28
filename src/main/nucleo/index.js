@@ -17,6 +17,7 @@ const elemento = (f) => ({
   // la fecha de modificación solo ordena: no se enseña
   tomada: (f.fechada && f.tomada) || null, ancho: f.ancho, alto: f.alto,
   favorita: Boolean(f.favorita), vistas: f.vistas, ultimaVista: f.ultima_vista,
+  nueva: f.llegada !== null && f.vistas === 0,
 });
 const tope = (n, defecto = 100) => (Number.isFinite(n) && n >= 0 ? Math.floor(n) : defecto);
 
@@ -157,6 +158,7 @@ export async function crearNucleo({ rutaBd, carpetaCache, azar = Math.random, ah
         favoritas: sumar('favoritas'), ocultas: sumar('ocultas'), problematicos: sumar('problematicos'),
         vuelta: { numero: vuelta, mostradas: sumar('elegibles') - pendientes, pendientes },
         porDia: dias.map((dia) => ({ dia, vistas: porDia.get(dia) ?? 0 })),
+        sincronizada: JSON.parse(almacen.leer('sincronizada', 'null')), // { en, nuevas } o null
       };
     },
 

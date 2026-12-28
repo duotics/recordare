@@ -33,7 +33,7 @@ export async function crearPuenteFalso({ ajustes = {}, vacio = false, soloDanado
       },
       alProgreso: oir('progreso'),
       estadisticas: async () => ({ total: 12480, fotos: 11902, videos: 578, vistas: 3120, nuncaVistas: 9360, favoritas: 41, ocultas: 7, problematicos: apartados.size || 9,
-        vuelta: { numero: 1, mostradas: 3120, pendientes: 9360 },
+        vuelta: { numero: 1, mostradas: 3120, pendientes: 9360 }, sincronizada: { en: new Date(Date.now() - 12 * 60e3).toISOString(), nuevas: 3 },
         porDia: Array.from({ length: 30 }, (_, i) => ({ dia: new Date(Date.now() - (29 - i) * 864e5).toISOString().slice(0, 10), vistas: [0, 40, 180, 95, 260, 12, 0][i % 7] })) }),
       recientes: async (n) => elementos.slice(0, n).map((e, i) => ({ ...e, vistaEn: new Date(Date.now() - i * 9e5).toISOString() })),
       ocultas: async (n) => elementos.slice(5, 9).slice(0, n),
@@ -52,6 +52,6 @@ export async function crearPuenteFalso({ ajustes = {}, vacio = false, soloDanado
     },
     musica: { lista: async () => datos.musica },
     ventana: { estado: async () => ({ completa, maximizada: false }), completa: async (v) => { completa = v ?? !completa; avisar('ventana', { completa, maximizada: false }); return completa; }, minimizar: async () => {}, cerrar: async () => void registro.otros.push('cerrar'), alCambiar: oir('ventana') },
-    app: { info: async () => ({ version: '0.1.0' }) },
+    app: { info: async () => ({ version: '0.2.0' }), abrir: async (cual) => void registro.otros.push(['abrir', cual]) },
   };
 }

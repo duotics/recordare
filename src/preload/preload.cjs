@@ -18,5 +18,5 @@ contextBridge.exposeInMainWorld('recordare', {
   presentacion: grupo('presentacion', ['siguientes', 'preparar', 'vista', 'problema']),
   musica: grupo('musica', ['lista']),
   ventana: { ...grupo('ventana', ['estado', 'completa', 'minimizar', 'cerrar']), alCambiar: oir('ventana.cambio') },
-  app: grupo('app', ['info']),
+  app: grupo('app', ['info', 'abrir']),
 });
