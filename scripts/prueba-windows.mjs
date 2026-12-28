@@ -127,11 +127,13 @@ async function formatos() { // formatos viejos (y lo que haya en muestras/format
 }
 async function sinhw() { // la presentación de verdad en un equipo sin HEVC: convierte y muestra, nunca pantalla negra
   const a = await abrir('sinhw', { ...base, segundos: 8, musica: { activa: false }, video: { sonido: false, maximoSegundos: 0 }, carpetas: [{ ruta: path.join(MUESTRAS, 'sinhw'), subcarpetas: true }] }, { extra: [SIN_HW] });
-  const t0 = Date.now(); await a.pag.waitForFunction(async () => (await window.recordare.biblioteca.estadisticas()).total > 0, null, { timeout: 15_000 }); await espera(400); await a.foto('sinhw-preparando'); const aviso = await a.pag.locator('#aviso').innerText().catch(() => '');
+  const t0 = Date.now();
+  await a.pag.evaluate(() => { const t0 = performance.now(); window.avisos = []; const mirar = () => { const e = document.getElementById('aviso'); const s = e.hidden ? '(sin aviso)' : document.getElementById('aviso-titulo').textContent; if (window.avisos.at(-1)?.[1] !== s) window.avisos.push([Math.round(performance.now() - t0), s]); }; mirar(); new MutationObserver(mirar).observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true }); });
   await a.pag.waitForFunction(() => [...document.querySelectorAll('#presentacion video')].some((v) => v.videoWidth > 0 && v.currentTime > 0.3), null, { timeout: 45_000 }).then(() => ver('sin HEVC: termina viéndose un video', true, `${Date.now() - t0} ms`), () => ver('sin HEVC: termina viéndose un video', false));
   await a.foto('sinhw');
   const r = await a.pag.evaluate(async () => { const v = [...document.querySelectorAll('#presentacion video')].at(-1); if (!v) return null; const c = new OffscreenCanvas(32, 18).getContext('2d'); c.drawImage(v, 0, 0, 32, 18); const d = c.getImageData(0, 0, 32, 18).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += (d[i] + d[i + 1] + d[i + 2]) / 3; return { luz: Math.round(s / 576), cuadros: v.getVideoPlaybackQuality().totalVideoFrames, p: (await recordare.biblioteca.problematicos(9)).map((x) => `${x.nombre}:${x.motivo}`) }; });
-  ver('sin HEVC: la imagen no es negra', r && r.luz > 8 && r.cuadros > 0, r); ver('sin HEVC: nada apartado', r && r.p.length === 0, r?.p); console.log(`     aviso mientras preparaba: ${aviso.replace(/\n/g, ' · ') || '(ninguno: ya había algo que ver)'}`);
+  ver('sin HEVC: la imagen no es negra', r && r.luz > 8 && r.cuadros > 0, r); ver('sin HEVC: nada apartado', r && r.p.length === 0, r?.p); const avisos = await a.pag.evaluate(() => window.avisos);
+  ver('sin HEVC: mientras prepara no dice que no hay fotos', !avisos.some((x) => x[1].startsWith('No hay')), avisos);
   ver('sin HEVC: registro sin fallos', a.registro() === '', a.registro().slice(0, 600)); await a.cerrar();
 }
 async function arranque() { // solo con --solo=arranque: medir con otras copias abiertas no sirve

@@ -8,18 +8,21 @@ const capa = $('paneles');
 const numero = new Intl.NumberFormat('es');
 let presentacion = null, panelAbierto = false, escaneando = null, sinContenido = false;
 let convirtiendo = 0, relojCopias = 0;
+let desde = Date.now(); // al abrir, o al terminar una búsqueda que sí encontró archivos: aún no se sabe si falta algo
 
 function pintarAviso() {
   $('aviso').hidden = !sinContenido;
   if (!sinContenido) return;
   const preparando = !escaneando && convirtiendo > 0;
-  $('aviso-titulo').textContent = escaneando ? 'Buscando tus fotos' : preparando ? 'Preparando tus videos…' : 'No hay fotos para mostrar';
+  const cargando = !escaneando && !preparando && sinContenido === 'vacio' && Date.now() - desde < 4000;
+  $('aviso-titulo').textContent = escaneando ? 'Buscando tus fotos' : preparando ? 'Preparando tus videos…' : cargando ? 'Un momento…' : 'No hay fotos para mostrar';
   $('aviso-texto').textContent = escaneando
     ? `${numero.format(escaneando.encontradas)} encontradas`
     : preparando ? 'Algunos formatos necesitan una copia para verse. Aparecerán solos.'
+    : cargando ? 'Preparando tu presentación.'
     : sinContenido === 'fin' ? 'Ya viste todas las de esta vuelta. Activa «Repetir» o empieza otra vuelta en la bitácora.'
       : 'Revisa que las carpetas elegidas estén conectadas y tengan fotos o videos.';
-  $('aviso-boton').hidden = Boolean(escaneando) || preparando;
+  $('aviso-boton').hidden = Boolean(escaneando) || preparando || cargando;
   $('aviso-boton').textContent = sinContenido === 'fin' ? 'Abrir la bitácora' : 'Elegir carpetas';
 }
 
@@ -53,6 +56,7 @@ function reintentar() {
 
 puente.biblioteca.alProgreso((p) => {
   escaneando = p.activo ? p : null;
+  if (!p.activo && p.encontradas > 0) desde = Date.now();
   pintarAviso();
   if (p.encontradas > 0) reintentar();
 });
