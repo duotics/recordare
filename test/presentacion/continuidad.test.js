@@ -146,3 +146,17 @@ test('una plantilla que revienta no detiene nada', { timeout: 30000 }, async () 
   assert.equal((await b.estado()).plantilla, 'completa');
   assert.equal(await p.locator('.pr-escena img').count() >= 1, true);
 });
+
+test('un solo video: al terminar vuelve a empezar, no se queda en el último cuadro', { timeout: 30000 }, async () => {
+  await b.abrir({ tiempos: RAPIDO, lista: ['clip.webm'] });
+  await p.waitForFunction(() => document.querySelector('.pr-escena video')?.currentTime > 0.3);
+  for (let vuelta = 0; vuelta < 3; vuelta++) {
+    await p.evaluate(() => { const v = document.querySelector('.pr-escena video'); v.currentTime = v.duration - 0.2; });
+    await p.waitForFunction(() => {
+      const v = document.querySelector('.pr-escena:last-child video');
+      return v && !v.ended && !v.paused && v.currentTime > 0.2 && v.currentTime < 3;
+    }, null, { timeout: 6000 });
+  }
+  assert.deepEqual(await b.registro('problemas'), []);
+  b.sinErrores();
+});

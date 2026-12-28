@@ -9,6 +9,8 @@ export function controlarVideo(medio, { tiempos, ajustes, silenciado, alTerminar
   let fin = false;
   let ultimo = -1;
   let avance = 0;
+  let inicio = performance.now(); // de la reproducción en curso
+  let otraVez = 0;
 
   const avisarSonido = () => {
     // sin pista de audio no hay por qué bajar la música
@@ -61,7 +63,18 @@ export function controlarVideo(medio, { tiempos, ajustes, silenciado, alTerminar
         video.play().catch(() => {});
       });
     },
+    /** El mismo video es también el que sigue: vuelve a empezar. `minimo` evita que uno cortísimo parpadee. */
+    repetir(minimo) {
+      clearTimeout(otraVez);
+      otraVez = setTimeout(() => {
+        fin = false;
+        video.currentTime = 0;
+        inicio = performance.now();
+        api.reanudar();
+      }, Math.max(0, minimo - (performance.now() - inicio)));
+    },
     pausar() {
+      clearTimeout(otraVez);
       quieroSonar = false;
       parar();
       video.pause();

@@ -228,6 +228,8 @@ export function crearMotor({ contenedor, puente, ajustes: iniciales, tiempos, az
       // biblioteca muy chica: ya está en pantalla
       despedir(escena, automatico);
       descartar(primero);
+      // un video terminado no se puede «seguir»: avanzarVivo aún está en curso y la orden se perdería
+      if (escena.video?.terminado) return escena.video.repetir(tiempos.minimoVista);
       return seguir();
     }
     if (escena && acumular(primero, automatico)) {
