@@ -7,17 +7,32 @@ const $ = (id) => document.getElementById(id);
 const capa = $('paneles');
 const numero = new Intl.NumberFormat('es');
 let presentacion = null, panelAbierto = false, escaneando = null, sinContenido = false;
+let convirtiendo = 0, relojCopias = 0;
 
 function pintarAviso() {
   $('aviso').hidden = !sinContenido;
   if (!sinContenido) return;
-  $('aviso-titulo').textContent = escaneando ? 'Buscando tus fotos' : 'No hay fotos para mostrar';
+  const preparando = !escaneando && convirtiendo > 0;
+  $('aviso-titulo').textContent = escaneando ? 'Buscando tus fotos' : preparando ? 'Preparando tus videos…' : 'No hay fotos para mostrar';
   $('aviso-texto').textContent = escaneando
     ? `${numero.format(escaneando.encontradas)} encontradas`
+    : preparando ? 'Algunos formatos necesitan una copia para verse. Aparecerán solos.'
     : sinContenido === 'fin' ? 'Ya viste todas las de esta vuelta. Activa «Repetir» o empieza otra vuelta en la bitácora.'
       : 'Revisa que las carpetas elegidas estén conectadas y tengan fotos o videos.';
-  $('aviso-boton').hidden = Boolean(escaneando);
+  $('aviso-boton').hidden = Boolean(escaneando) || preparando;
   $('aviso-boton').textContent = sinContenido === 'fin' ? 'Abrir la bitácora' : 'Elegir carpetas';
+}
+
+// Mientras no hay nada en pantalla: si es porque se están preparando copias, decirlo, y probar en cuanto termine alguna.
+async function mirarCopias() {
+  clearTimeout(relojCopias);
+  if (!sinContenido) { convirtiendo = 0; return; }
+  const antes = convirtiendo;
+  convirtiendo = (await puente.biblioteca.estadisticas().catch(() => null))?.convirtiendo ?? 0;
+  pintarAviso();
+  if (convirtiendo < antes) reintentar();
+  // las copias pueden empezar después del aviso (p. ej. al terminar el primer escaneo)
+  if (sinContenido) relojCopias = setTimeout(mirarCopias, 1500);
 }
 
 async function configurar(seccion) {
@@ -49,7 +64,7 @@ if (!ajustes.configurado) ajustes = await abrirAsistente(capa, { puente, ajustes
 presentacion = crearPresentacion($('presentacion'), {
   puente, ajustes,
   alConfigurar: () => configurar(),
-  alSinContenido: (motivo) => { sinContenido = motivo || 'vacio'; pintarAviso(); },
+  alSinContenido: (motivo) => { sinContenido = motivo || 'vacio'; pintarAviso(); mirarCopias(); },
 });
 // La primera escena que aparece retira el aviso.
 new MutationObserver(() => {

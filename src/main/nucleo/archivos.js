@@ -1,14 +1,19 @@
 // Qué es cada archivo: extensiones, nombres ignorados, claves de ruta y formato según sus primeros bytes.
 import path from 'node:path';
 
-const FOTOS = ['jpg', 'jpeg', 'jfif', 'png', 'webp', 'gif', 'bmp', 'avif', 'heic', 'heif'];
-const VIDEOS = ['mp4', 'm4v', 'mov', 'webm', 'mkv'];
+export const RAW = ['dng', 'cr2', 'nef', 'arw'];
+const FOTOS = ['jpg', 'jpeg', 'jfif', 'png', 'webp', 'gif', 'bmp', 'avif', 'heic', 'heif', 'tif', 'tiff', ...RAW];
+// Ni .ts (TypeScript) ni .vob (trozos de un DVD).
+const VIDEOS = ['mp4', 'm4v', 'mov', 'webm', 'mkv', 'avi', 'divx', 'wmv', 'asf', 'mpg', 'mpeg', 'm2v', 'mod', 'mts', 'm2ts', 'tod', '3gp', '3g2', 'flv', 'dv', 'ogv'];
 const MUSICA = ['mp3', 'm4a', 'aac', 'flac', 'ogg', 'opus', 'wav'];
 const MIME = {
   jpg: 'image/jpeg', jpeg: 'image/jpeg', jfif: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif',
   bmp: 'image/bmp', avif: 'image/avif', heic: 'image/heic', heif: 'image/heif',
   // Chromium no abre «video/quicktime», pero sí el mismo contenido anunciado como mp4.
-  mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/mp4', webm: 'video/webm', mkv: 'video/webm',
+  mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/mp4', webm: 'video/webm', mkv: 'video/webm', '3gp': 'video/mp4', '3g2': 'video/mp4',
+  avi: 'video/x-msvideo', divx: 'video/x-msvideo', wmv: 'video/x-ms-wmv', asf: 'video/x-ms-wmv', flv: 'video/x-flv', ogv: 'video/ogg', dv: 'video/dv',
+  mpg: 'video/mpeg', mpeg: 'video/mpeg', m2v: 'video/mpeg', mod: 'video/mpeg', mts: 'video/mp2t', m2ts: 'video/mp2t', tod: 'video/mp2t',
+  tif: 'image/tiff', tiff: 'image/tiff', dng: 'image/tiff', cr2: 'image/tiff', nef: 'image/tiff', arw: 'image/tiff',
   mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', flac: 'audio/flac', ogg: 'audio/ogg', opus: 'audio/ogg', wav: 'audio/wav',
 };
 const IGNORADOS = new Set(['$recycle.bin', 'system volume information', 'thumbs.db', 'desktop.ini', '@eadir', '.thumbnails']);
@@ -55,8 +60,12 @@ export function identificar(b, nombre) {
   if (['moov', 'mdat', 'wide', 'free', 'skip', 'pnot'].includes(caja)) return 'video/mp4';
   if (b.readUInt32BE(0) === 0x1a45dfa3) return 'video/webm';
   if (b.readUInt32BE(0) === 0x3026b275) return 'video/x-ms-wmv';
-  if (b.readUInt32BE(0) === 0x000001ba) return 'video/mpeg';
+  if (b.readUInt32BE(0) === 0x000001ba || b.readUInt32BE(0) === 0x000001b3) return 'video/mpeg';
   if (texto(b, 0, 3) === 'FLV') return 'video/x-flv';
+  if (texto(b, 0, 4) === 'OggS') return 'video/ogg';
+  if (b[0] === 0x1f && b[1] === 0x07 && b[2] === 0x00) return 'video/dv';
+  // MPEG-TS: un paquete cada 188 bytes; en AVCHD (.mts) cada uno lleva 4 bytes delante.
+  if ((b[0] === 0x47 && b[188] === 0x47) || (b[4] === 0x47 && b[196] === 0x47)) return 'video/mp2t';
   return null;
 }
 

@@ -41,6 +41,8 @@ export function controlarVideo(medio, { tiempos, ajustes, silenciado, alTerminar
     // tras suspender el equipo el reloj salta: eso no es un video detenido
     if (ahora - mirado > tiempos.videoDetenido / 2) avance = ahora;
     mirado = ahora;
+    // suena pero no entrega imagen (códec que no abre): sería una pantalla negra
+    if (video.videoWidth === 0 && video.currentTime > 0) return fallar('formato', 'El video no tiene una imagen que este equipo pueda abrir');
     if (video.currentTime !== ultimo) { ultimo = video.currentTime; avance = ahora; }
     else if (ahora - avance >= tiempos.videoDetenido) return fallar('tiempo', 'El video se quedó detenido');
     const maximo = ajustes().video.maximoSegundos;

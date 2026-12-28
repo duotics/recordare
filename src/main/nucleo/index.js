@@ -8,12 +8,16 @@ import { diaLocal } from './fechas.js';
 import { crearMusica } from './musica.js';
 import { crearPreparacion } from './preparar.js';
 import { crearSeleccion } from './seleccion.js';
+import { buscarFfmpeg } from './ffmpeg.js';
+import { crearVideos } from './videos.js';
 
 const MOTIVOS = ['danado', 'formato', 'tiempo', 'sin-acceso'];
 const INTENTOS_DE_TIEMPO = 3;
 
 const elemento = (f) => ({
-  id: f.id, tipo: f.tipo, url: `medio://archivo/${f.id}`, nombre: f.nombre, carpeta: f.carpeta,
+  // Chromium guarda en memoria lo leído de una URL: al pasar del original a su copia tiene que cambiar.
+  id: f.id, tipo: f.tipo, url: `medio://archivo/${f.id}${f.tipo === 'video' && f.convertido ? `?c=${f.convertido.slice(0, 32)}` : ''}`,
+  nombre: f.nombre, carpeta: f.carpeta,
   // la fecha de modificación solo ordena: no se enseña
   tomada: (f.fechada && f.tomada) || null, ancho: f.ancho, alto: f.alto,
   favorita: Boolean(f.favorita), vistas: f.vistas, ultimaVista: f.ultima_vista,
@@ -25,9 +29,12 @@ async function leerDelDisco(ruta, maximo) {
   for await (const _ of flujo) { /* basta con que se pueda leer */ }
 }
 
-// Los últimos cuatro ajustes son para las pruebas.
-export async function crearNucleo({ rutaBd, carpetaCache, azar = Math.random, ahora = () => new Date(),
-  limiteMs = 20_000, topeCacheBytes = 2 * 1024 ** 3, guionHeic, leerEntero = leerDelDisco }) {
+// maximoSegundos: () => lo que se muestra de cada video (0 = entero), para no convertir de más.
+// Lo que va después de eso es para las pruebas.
+export async function crearNucleo({ rutaBd, carpetaCache, azar = Math.random, ahora = () => new Date(), maximoSegundos,
+  limiteMs = 20_000, topeCacheBytes = 2 * 1024 ** 3, guionHeic, leerEntero = leerDelDisco,
+  ffmpeg = buscarFfmpeg(), carpetaVideos = path.join(path.dirname(carpetaCache), 'cache-videos'),
+  topeVideosBytes = 5 * 1024 ** 3, atascoMs, espacioLibre }) {
   const bd = abrirBd(rutaBd, ahora);
   const almacen = crearAlmacen(bd);
   const { q } = almacen;
@@ -67,7 +74,7 @@ export async function crearNucleo({ rutaBd, carpetaCache, azar = Math.random, ah
   }
 
   /** Devuelve una promesa que solo sirve para esperar las comprobaciones posteriores. */
-  function reportarProblema(id, { motivo, detalle } = {}) {
+  function reportarProblema(id, { motivo, detalle } = {}, deLaInterfaz = false) {
     if (cerrado) return Promise.resolve();
     const f = fila(id);
     if (!f || f.apartado) return Promise.resolve();
@@ -75,20 +82,32 @@ export async function crearNucleo({ rutaBd, carpetaCache, azar = Math.random, ah
     // La interfaz no distingue «no se puede leer» de «está roto»: se comprueba antes de apartar.
     if (causa !== 'sin-acceso') {
       try { fs.statSync(f.ruta); } catch { causa = 'sin-acceso'; }
-      if (f.convertido && !fs.existsSync(path.join(carpetaCache, f.convertido))) causa = 'sin-acceso';
+      if (f.tipo === 'video' ? videos?.falta(f) : f.convertido && !fs.existsSync(path.join(carpetaCache, f.convertido))) causa = 'sin-acceso';
     }
+    // Un video que la interfaz no abre aún tiene una oportunidad: la copia de FFmpeg.
+    if (deLaInterfaz && f.tipo === 'video' && (causa === 'formato' || causa === 'danado') && videos?.rehacer(f)) return Promise.resolve();
+    return apartar(id, { motivo: causa, detalle });
+  }
+
+  /** Aplica el fallo ya decidido (también es por donde entran los de la conversión). */
+  function apartar(id, { motivo: causa, detalle }) {
+    const f = !cerrado && fila(id);
+    if (!f || f.apartado) return Promise.resolve();
     if (causa === 'sin-acceso') {
       q('UPDATE archivos SET espera = ? WHERE id = ?').run(ahora().getTime() + ESPERA_SIN_ACCESO, id);
       return revisarCarpetaDe(f).catch(() => {});
     }
     const intentos = f.intentos + 1;
-    const apartar = causa !== 'tiempo' || intentos >= INTENTOS_DE_TIEMPO;
+    const fuera = causa !== 'tiempo' || intentos >= INTENTOS_DE_TIEMPO;
     q('UPDATE archivos SET intentos = ?, apartado = ?, detalle = ?, desde = ? WHERE id = ?')
-      .run(intentos, apartar ? causa : null, String(detalle ?? '').slice(0, 300), apartar ? ahora().toISOString() : null, id);
-    return apartar ? confirmarLectura(f) : Promise.resolve();
+      .run(intentos, fuera ? causa : null, String(detalle ?? '').slice(0, 300), fuera ? ahora().toISOString() : null, id);
+    return fuera ? confirmarLectura(f) : Promise.resolve();
   }
 
-  const preparacion = crearPreparacion({ almacen, carpetaCache, ahora, limiteMs, topeCacheBytes, guionHeic, problema: reportarProblema, cerrado: estaCerrado });
+  const videos = ffmpeg ? crearVideos({ almacen, herramientas: ffmpeg, carpeta: carpetaVideos, ahora, limiteMs, topeBytes: topeVideosBytes, atascoMs,
+    espacioLibre, maximoSegundos, apartar, reportar: reportarProblema, cerrado: estaCerrado }) : null;
+  const preparacion = crearPreparacion({ almacen, carpetaCache, ahora, limiteMs, topeCacheBytes, guionHeic, herramientas: ffmpeg, videos,
+    problema: reportarProblema, cerrado: estaCerrado });
 
   return {
     escanear: (carpetas, opciones) => escaneo.escanear(carpetas, opciones, estaCerrado),
@@ -101,7 +120,9 @@ export async function crearNucleo({ rutaBd, carpetaCache, azar = Math.random, ah
     async preparar(id) {
       if (cerrado) return null;
       const f = await preparacion.preparar(id);
-      return f && !cerrado ? elemento(f) : null;
+      if (!f || cerrado) return null;
+      // «saltar»: ahora no se ofrece (esperando su copia, o es de una Live Photo); no es un fallo ni una vista.
+      return f.saltar ? f : elemento(f);
     },
 
     archivoServible(id) {
@@ -120,7 +141,7 @@ export async function crearNucleo({ rutaBd, carpetaCache, azar = Math.random, ah
       return elemento(fila(id));
     },
 
-    reportarProblema(id, datos) { reportarProblema(id, datos); },
+    reportarProblema(id, datos) { reportarProblema(id, datos, true); },
 
     problematicos(limite) {
       return q('SELECT * FROM archivos WHERE apartado IS NOT NULL AND presente = 1 AND activo = 1 ORDER BY desde DESC, id DESC LIMIT ?')
@@ -129,7 +150,7 @@ export async function crearNucleo({ rutaBd, carpetaCache, azar = Math.random, ah
     },
 
     reintentar(ids) {
-      const sql = 'UPDATE archivos SET apartado = NULL, detalle = NULL, desde = NULL, intentos = 0, espera = NULL WHERE apartado IS NOT NULL';
+      const sql = 'UPDATE archivos SET apartado = NULL, detalle = NULL, desde = NULL, intentos = 0, espera = NULL, receta = NULL, convertido = NULL WHERE apartado IS NOT NULL';
       if (ids === 'todos') return Number(q(`${sql} AND presente = 1 AND activo = 1`).run().changes);
       return Number(q(`${sql} AND id IN (SELECT value FROM json_each(?))`).run(JSON.stringify(Array.isArray(ids) ? ids : [])).changes);
     },
@@ -143,7 +164,7 @@ export async function crearNucleo({ rutaBd, carpetaCache, azar = Math.random, ah
           SUM(apartado IS NOT NULL) AS problematicos,
           SUM(oculta = 0 AND apartado IS NULL) AS elegibles,
           SUM(oculta = 0 AND apartado IS NULL AND turno < ?) AS pendientes
-          FROM archivos WHERE presente = 1 AND activo = 1 AND tipo IN (SELECT value FROM json_each(?)) GROUP BY tipo`)
+          FROM archivos WHERE presente = 1 AND activo = 1 AND vivo = 0 AND tipo IN (SELECT value FROM json_each(?)) GROUP BY tipo`)
         .all(vuelta + 1, JSON.stringify(lista));
       const sumar = (campo) => grupos.reduce((s, g) => s + g[campo], 0);
       const de = (tipo) => grupos.find((g) => g.tipo === tipo)?.total ?? 0;
@@ -151,7 +172,10 @@ export async function crearNucleo({ rutaBd, carpetaCache, azar = Math.random, ah
       const dias = Array.from({ length: 30 }, (_, i) => diaLocal(new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - 29 + i, 12)));
       const porDia = new Map(q('SELECT dia, COUNT(*) AS n FROM historial WHERE dia >= ? GROUP BY dia').all(dias[0]).map((d) => [d.dia, d.n]));
       const total = sumar('total'), pendientes = sumar('pendientes');
+      const convirtiendo = q(`SELECT COUNT(*) AS n FROM archivos WHERE convirtiendo = 1 AND presente = 1 AND activo = 1 AND oculta = 0
+        AND apartado IS NULL AND tipo IN (SELECT value FROM json_each(?))`).get(JSON.stringify(lista)).n;
       return {
+        convirtiendo,
         total, fotos: de('foto'), videos: de('video'),
         vistas: sumar('vistas'), nuncaVistas: total - sumar('vistas'),
         favoritas: sumar('favoritas'), ocultas: sumar('ocultas'), problematicos: sumar('problematicos'),
@@ -180,6 +204,7 @@ export async function crearNucleo({ rutaBd, carpetaCache, azar = Math.random, ah
       cerrado = true;
       escaneo.cancelar();
       preparacion.cerrar();
+      videos?.cerrar();
       bd.close();
     },
   };

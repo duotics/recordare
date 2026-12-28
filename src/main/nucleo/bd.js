@@ -63,7 +63,24 @@ const MIGRACIONES = [`
   CREATE INDEX i_historial_dia ON historial (dia);
 
   CREATE TABLE estado (clave TEXT PRIMARY KEY, valor TEXT NOT NULL);
-`, marcarFechasFiables];
+`, marcarFechasFiables,
+  // 3: cuándo llegó cada archivo.
+  'ALTER TABLE archivos ADD COLUMN llegada INTEGER',
+  // 4: videos convertidos («receta» = qué hubo que rehacer), los que esperan su copia y los de las Live Photo.
+  `
+  ALTER TABLE archivos ADD COLUMN receta TEXT;
+  ALTER TABLE archivos ADD COLUMN convirtiendo INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE archivos ADD COLUMN vivo INTEGER NOT NULL DEFAULT 0;
+  DROP TRIGGER IF EXISTS al_cambiar_estado;
+  CREATE TRIGGER al_cambiar_estado AFTER UPDATE OF presente, activo, oculta, apartado, espera, vistas, convirtiendo, vivo ON archivos BEGIN
+    UPDATE archivos SET listo = (presente = 1 AND activo = 1 AND oculta = 0 AND apartado IS NULL AND espera IS NULL AND convirtiendo = 0 AND vivo = 0),
+      nueva = (vistas = 0) WHERE id = NEW.id;
+  END;
+  CREATE TRIGGER al_cambiar_archivo AFTER UPDATE OF tamano, mtime ON archivos WHEN NEW.tamano <> OLD.tamano OR NEW.mtime <> OLD.mtime BEGIN
+    UPDATE archivos SET receta = NULL, convirtiendo = 0, vivo = 0 WHERE id = NEW.id;
+  END;
+  CREATE INDEX i_convirtiendo ON archivos (turno) WHERE convirtiendo = 1;
+  `];
 
 // «fechada» = «tomada» viene del EXIF o del nombre; si no, es la de modificación y solo sirve para ordenar.
 // Con DEFAULT para que la versión 0.1.0 pueda seguir insertando sobre esta base.

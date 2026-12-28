@@ -42,7 +42,9 @@ test('una base de la versión 1 se actualiza sin perder las fechas buenas', asyn
   await porNombre(antes); // «DSC0001» ya tiene su fecha EXIF guardada
   antes.cerrar();
   const bd = new DatabaseSync(b.rutaBd);
-  bd.exec('ALTER TABLE archivos DROP COLUMN fechada; PRAGMA user_version = 1;');
+  bd.exec('DROP TRIGGER al_cambiar_archivo; DROP TRIGGER al_cambiar_estado; DROP INDEX i_convirtiendo;');
+  for (const columna of ['fechada', 'llegada', 'receta', 'convirtiendo', 'vivo']) bd.exec(`ALTER TABLE archivos DROP COLUMN ${columna}`);
+  bd.exec('PRAGMA user_version = 1;');
   bd.close();
   const n = await b.abrir();
   assert.deepEqual(recuerdos(n), ['DSC0001.jpg', 'IMG_20191228_090000.jpg']);

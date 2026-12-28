@@ -55,4 +55,16 @@ Image.new('RGB', (20000, 20000), (60, 120, 60)).save(E/'enorme20k.jpg', quality=
 cuadros = [Image.new('RGB', (320, 240), (i*40, 80, 120)) for i in range(5)]
 cuadros[0].save(E/'anim.gif', save_all=True, append_images=cuadros[1:], duration=200, loop=0)
 shutil.copy(V/'VID_20240810.mp4', U)
+# Lo que Chromium no abre solo (o solo a veces): para la prueba de Windows. Si el FFmpeg del sistema no trae un códec, se omite.
+F = D/'formatos'; S = D/'sinhw'; F.mkdir(exist_ok=True); S.mkdir(exist_ok=True)
+viejos = {'xvid.avi': ['-c:v','mpeg4','-vtag','xvid','-c:a','libmp3lame'], 'windows.wmv': ['-c:v','wmv2','-c:a','wmav2'],
+          'camara.mpg': ['-c:v','mpeg2video','-c:a','mp2'], 'avchd.mts': ['-c:v','libx264','-c:a','ac3','-f','mpegts'],
+          'celular.3gp': ['-s','352x288','-c:v','h263','-c:a','aac'], 'viejo.flv': ['-c:v','flv1','-c:a','libmp3lame','-ar','44100'],
+          'pelicula-ac3.mkv': ['-c:v','libx264','-c:a','ac3'], 'iphone-hevc.mov': ['-c:v','libx265','-tag:v','hvc1','-c:a','aac']}
+def intentar(c):
+    try: ff(*c)
+    except subprocess.CalledProcessError: print('se omite', c[-1])
+with ThreadPoolExecutor(4) as ex: list(ex.map(lambda x: intentar([*vid('640x480',3), *x[1], F/x[0]]), viejos.items()))
+Image.open(next((D/'fotos/Cuenca').glob('*.jpg'))).save(F/'escaner.tif')
+if (F/'iphone-hevc.mov').exists(): shutil.copy(F/'iphone-hevc.mov', S)
 print(sum(1 for p in D.rglob('*') if p.is_file()), 'archivos en', D)

@@ -26,6 +26,9 @@ export function crearSeleccion({ almacen, azar, ahora }) {
   };
   const ultimasVistas = (n) => q('SELECT archivo FROM historial ORDER BY id DESC LIMIT ?').all(n).map((f) => f.archivo);
   const huecoPara = (total) => (total > 1 ? Math.max(1, Math.min(8, Math.floor(total / 4))) : 0);
+  /** Alguna de esta vuelta está esperando su copia convertida: la vuelta no se cierra sin ella. */
+  const esperaCopia = (tipos, vuelta) => tipos.includes('video') && Boolean(q(`SELECT 1 FROM archivos INDEXED BY i_convirtiendo
+      WHERE convirtiendo = 1 AND turno < ? AND presente = 1 AND activo = 1 AND oculta = 0 AND apartado IS NULL LIMIT 1`).get(vuelta + 1));
 
   /** Primer archivo desde un punto al azar del tramo [desde, hasta), dando la vuelta si hace falta. */
   function sondear(tipo, desde, hasta, fuera, soloNuevas = false) {
@@ -89,10 +92,12 @@ export function crearSeleccion({ almacen, azar, ahora }) {
     const deben = (hueco) => favoritasConExtra(c.tipos, vuelta, total, sinVer, hueco);
     if (!sinVer && !deben(Math.min(1, huecoPara(total))).length) {
       if (!c.repetir) return;
-      almacen.avanzarVuelta();
-      vuelta = almacen.vuelta();
-      pendientes = contar(c.tipos, 'AND turno < ?', vuelta + 1);
-      sinVer = suma(pendientes);
+      if (!esperaCopia(c.tipos, vuelta)) { // si no, se adelantan de la siguiente hasta que llegue
+        almacen.avanzarVuelta();
+        vuelta = almacen.vuelta();
+        pendientes = contar(c.tipos, 'AND turno < ?', vuelta + 1);
+        sinVer = suma(pendientes);
+      }
     }
     // Lo que ya está en cola se descuenta buscándolo por id, sin recorrer el índice.
     for (const f of q('SELECT tipo FROM archivos WHERE id IN (SELECT value FROM json_each(?)) AND listo = 1 AND turno < ?').all(json(c.excluidos), vuelta + 1)) {
@@ -239,7 +244,8 @@ export function crearSeleccion({ almacen, azar, ahora }) {
       ofrecidos.delete(id);
       tx(() => {
         // Se vio una adelantada y ya no quedaba nada pendiente: empieza la vuelta (o el pase) siguiente.
-        if (marca?.vueltaSiguiente && !suma(contar(ultimosTipos, 'AND turno < ?', almacen.vuelta() + 1))) almacen.avanzarVuelta();
+        if (marca?.vueltaSiguiente && !suma(contar(ultimosTipos, 'AND turno < ?', almacen.vuelta() + 1))
+          && !esperaCopia(ultimosTipos, almacen.vuelta())) almacen.avanzarVuelta();
         if (marca?.paseSiguiente && !quedanEnPase(ultimosTipos, almacen.pase())) almacen.avanzarPase();
         const vuelta = almacen.vuelta(), pase = almacen.pase(), cuando = ahora();
         q('INSERT INTO historial (archivo, sesion, en, dia, duracion, completa, plantilla) VALUES (?, ?, ?, ?, ?, ?, ?)')

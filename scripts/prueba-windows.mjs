@@ -1,5 +1,5 @@
 // Prueba de punta a punta en Windows con la app real (o el .exe instalado). La ventana queda fuera de la pantalla.
-// Lo llama: npm run win:captura -- --muestras=<carpeta en WSL> [--exe=<ruta de Recordare.exe>] [--solo=videos,heic]
+// Lo llama: npm run win:captura -- --muestras=<carpeta en WSL> [--exe=<ruta de Recordare.exe>] [--solo=videos,heic,formatos,sinhw]
 import { spawn } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path'; import { chromium } from 'playwright-core';
 const arg = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3);
 const AQUI = path.resolve(import.meta.dirname, '..'); const MUESTRAS = path.join(AQUI, 'datos-muestras'); const SALIDA = path.join(AQUI, 'capturas');
@@ -7,11 +7,12 @@ const EXE = arg('exe') ?? path.join(AQUI, 'node_modules/electron/dist/electron.e
 fs.rmSync(SALIDA, { recursive: true, force: true }); fs.mkdirSync(SALIDA, { recursive: true });
 const fallos = []; const ver = (nombre, ok, dato = '') => { console.log(`${ok ? 'ok   ' : 'FALLA'} ${nombre}${dato !== '' ? ` — ${typeof dato === 'string' ? dato : JSON.stringify(dato)}` : ''}`); if (!ok) fallos.push(nombre); };
 let puerto = 9410 + Math.floor(Math.random() * 400);
-async function abrir(nombre, ajustes, { limpiar = true } = {}) {
+const SIN_HW = '--disable-accelerated-video-decode'; // como un equipo cuya tarjeta no decodifica HEVC
+async function abrir(nombre, ajustes, { limpiar = true, extra = [] } = {}) {
   const datos = path.join(AQUI, `datos-${nombre}`); if (limpiar) fs.rmSync(datos, { recursive: true, force: true }); fs.mkdirSync(datos, { recursive: true });
   if (ajustes) fs.writeFileSync(path.join(datos, 'ajustes.json'), JSON.stringify(ajustes));
   const p = ++puerto; const t0 = Date.now();
-  const proc = spawn(EXE, [...(arg('exe') ? [] : [AQUI]), `--remote-debugging-port=${p}`], { env: { ...process.env, RECORDARE_OCULTA: '1', RECORDARE_DATOS: datos }, stdio: 'ignore' });
+  const proc = spawn(EXE, [...(arg('exe') ? [] : [AQUI]), `--remote-debugging-port=${p}`, ...extra], { env: { ...process.env, RECORDARE_OCULTA: '1', RECORDARE_DATOS: datos }, stdio: 'ignore' });
   let nav; for (let i = 0; i < 80 && !nav; i++) { try { nav = await chromium.connectOverCDP(`http://127.0.0.1:${p}`); } catch { await espera(250); } }
   if (!nav) { proc.kill(); throw new Error(`${nombre}: no abrió`); }
   let pag; for (let i = 0; i < 40 && !pag; i++) { pag = nav.contexts()[0]?.pages().find((x) => x.url().startsWith('app://')); if (!pag) await espera(150); }
@@ -77,11 +78,69 @@ async function extremos() { // 1×1, CMYK, GIF animado y una foto de 400 megapí
   const r = await a.pag.evaluate(async () => ({ v: (await recordare.biblioteca.recientes(20)).map((x) => x.nombre), p: (await recordare.biblioteca.problematicos(9)).map((x) => `${x.nombre}:${x.motivo}`) }));
   ver('extremos: las cuatro se muestran', new Set(r.v).size === 4, r.v); ver('extremos: ninguna apartada', r.p.length === 0, r.p); ver('extremos: registro sin fallos', a.registro() === '', a.registro().slice(0, 600)); await a.cerrar();
 }
+/** Cada archivo, como lo haría la interfaz: la carga de verdad y, si no puede, el aviso al núcleo. Solo vale si se VE (no negro). */
+const revisar = (pag) => pag.evaluate(async () => {
+  const { cargar, liberar } = await import('/src/renderer/presentacion/cargar.js');
+  const tiempos = { fotoLimite: 15000, videoSinDatos: 15000 };
+  const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+  const copias = async () => { for (let i = 0; i < 600 && (await recordare.biblioteca.estadisticas()).convirtiendo; i++) await espera(200); };
+  const luz = (nodo, w, h) => { const c = new OffscreenCanvas(32, 18).getContext('2d'); c.drawImage(nodo, 0, 0, w, h, 0, 0, 32, 18); const d = c.getImageData(0, 0, 32, 18).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += (d[i] + d[i + 1] + d[i + 2]) / 3; return Math.round(s / 576); };
+  async function mirar(e) {
+    const m = await cargar(e, tiempos);
+    try {
+      if (m.tipo === 'foto') return { medida: `${m.ancho}x${m.alto}`, luz: luz(m.nodo, m.ancho, m.alto) };
+      document.body.append(m.nodo); m.nodo.style.cssText = 'position:fixed;left:0;top:0;width:64px;height:36px;z-index:99';
+      await m.nodo.play().catch((x) => { if (x.name !== 'AbortError') throw x; }); // los de un solo cuadro terminan antes de «empezar»
+      await espera(700);
+      return { medida: `${m.ancho}x${m.alto}`, luz: luz(m.nodo, m.ancho, m.alto), cuadros: m.nodo.getVideoPlaybackQuality().totalVideoFrames, audio: m.nodo.webkitAudioDecodedByteCount > 0 };
+    } finally { liberar(m); }
+  }
+  const salida = [];
+  const todos = await recordare.presentacion.siguientes(20, []);
+  for (let resto = todos; resto.length; resto = await recordare.presentacion.siguientes(20, todos.map((e) => e.id))) {
+    if (resto !== todos) todos.push(...resto);
+    for (const x of resto) {
+      const pasos = [];
+      for (let intento = 0; intento < 4; intento++) {
+        const e = await recordare.presentacion.preparar(x.id);
+        if (!e) { pasos.push('apartado al preparar'); break; }
+        if (e.saltar) { pasos.push('copia'); await copias(); continue; }
+        try { salida.push({ nombre: x.nombre, pasos, ...(await mirar(e)) }); pasos.push('ok'); } catch (f) {
+          pasos.push(f.motivo ?? String(f)); await recordare.presentacion.problema({ id: x.id, motivo: f.motivo, detalle: f.detalle }); await copias(); continue;
+        }
+        break;
+      }
+      if (pasos.at(-1) !== 'ok') salida.push({ nombre: x.nombre, pasos });
+    }
+  }
+  const fuera = await recordare.biblioteca.problematicos(100);
+  return salida.map((s) => ({ ...s, fuera: fuera.filter((p) => p.nombre === s.nombre).map((p) => `${p.motivo}: ${p.detalle}`)[0] }));
+});
+async function formatos() { // formatos viejos (y lo que haya en muestras/formatos), con y sin decodificador de video por hardware
+  for (const [nombre, extra] of [['formatos', []], ['formatos-sin-hw', [SIN_HW]]]) {
+    const a = await abrir(nombre, { ...base, segundos: 120, orden: 'continuo', musica: { activa: false }, carpetas: [{ ruta: path.join(MUESTRAS, 'formatos'), subcarpetas: true }] }, { extra });
+    await espera(3000); const r = await revisar(a.pag);
+    for (const x of r) console.log(`     ${x.nombre.padEnd(40)} ${x.pasos.join(' → ')}  ${x.medida ?? ''} luz=${x.luz ?? '-'} cuadros=${x.cuadros ?? '-'} audio=${x.audio ?? '-'} ${x.fuera ?? ''}`);
+    ver(`${nombre}: lo que se muestra, se ve`, r.length > 0 && r.every((x) => !x.pasos.includes('ok') || x.luz > 8), r.filter((x) => x.pasos.includes('ok') && !(x.luz > 8)).map((x) => x.nombre));
+    ver(`${nombre}: registro sin fallos`, a.registro() === '', a.registro().slice(0, 600)); await a.cerrar();
+  }
+}
+async function sinhw() { // la presentación de verdad en un equipo sin HEVC: convierte y muestra, nunca pantalla negra
+  const a = await abrir('sinhw', { ...base, segundos: 8, musica: { activa: false }, video: { sonido: false, maximoSegundos: 0 }, carpetas: [{ ruta: path.join(MUESTRAS, 'sinhw'), subcarpetas: true }] }, { extra: [SIN_HW] });
+  const t0 = Date.now(); await a.pag.waitForFunction(async () => (await window.recordare.biblioteca.estadisticas()).total > 0, null, { timeout: 15_000 }); await espera(400); await a.foto('sinhw-preparando'); const aviso = await a.pag.locator('#aviso').innerText().catch(() => '');
+  await a.pag.waitForFunction(() => [...document.querySelectorAll('#presentacion video')].some((v) => v.videoWidth > 0 && v.currentTime > 0.3), null, { timeout: 45_000 }).then(() => ver('sin HEVC: termina viéndose un video', true, `${Date.now() - t0} ms`), () => ver('sin HEVC: termina viéndose un video', false));
+  await a.foto('sinhw');
+  const r = await a.pag.evaluate(async () => { const v = [...document.querySelectorAll('#presentacion video')].at(-1); if (!v) return null; const c = new OffscreenCanvas(32, 18).getContext('2d'); c.drawImage(v, 0, 0, 32, 18); const d = c.getImageData(0, 0, 32, 18).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += (d[i] + d[i + 1] + d[i + 2]) / 3; return { luz: Math.round(s / 576), cuadros: v.getVideoPlaybackQuality().totalVideoFrames, p: (await recordare.biblioteca.problematicos(9)).map((x) => `${x.nombre}:${x.motivo}`) }; });
+  ver('sin HEVC: la imagen no es negra', r && r.luz > 8 && r.cuadros > 0, r); ver('sin HEVC: nada apartado', r && r.p.length === 0, r?.p); console.log(`     aviso mientras preparaba: ${aviso.replace(/\n/g, ' · ') || '(ninguno: ya había algo que ver)'}`);
+  ver('sin HEVC: registro sin fallos', a.registro() === '', a.registro().slice(0, 600)); await a.cerrar();
+}
 async function arranque() { // solo con --solo=arranque: medir con otras copias abiertas no sirve
   const t = []; for (let i = 0; i < 3; i++) { const a = await abrir('arranque', i ? null : base, { limpiar: !i }); await a.pag.waitForFunction(() => document.querySelector('#presentacion img, #presentacion video'), null, { timeout: 15_000 }); t.push(Date.now() - a.t0); await espera(1200); await a.cerrar(); }
   ver('arranque: primera foto en menos de 5 s', t.at(-1) < 5000, t.map((x) => `${x} ms`));
 }
-const todos = { primeraVez, presentacion, danados, heic, videos, cierre, unvideo, extremos, arranque }; const solo = arg('solo')?.split(',') ?? Object.keys(todos).filter((n) => n !== 'arranque');
+const todos = { primeraVez, presentacion, danados, heic, videos, cierre, unvideo, extremos, formatos, sinhw, arranque }; const solo = arg('solo')?.split(',') ?? Object.keys(todos).filter((n) => n !== 'arranque');
 const casos = Object.fromEntries(solo.map((n) => [n, todos[n]]));
-const r = await Promise.allSettled(Object.entries(casos).map(async ([n, f]) => { try { await f(); } catch (e) { ver(`${n}: terminó`, false, String(e).slice(0, 300)); } }));
+const fila = Object.entries(casos); // como mucho cuatro copias de la app a la vez: el equipo sigue en uso
+const uno = async () => { for (let x = fila.shift(); x; x = fila.shift()) { const [n, f] = x; try { await f(); } catch (e) { ver(`${n}: terminó`, false, String(e).slice(0, 300)); } } };
+await Promise.all(Array.from({ length: 4 }, uno));
 console.log(fallos.length ? `\n${fallos.length} fallas` : '\nTodo bien'); process.exit(fallos.length ? 1 : 0);
