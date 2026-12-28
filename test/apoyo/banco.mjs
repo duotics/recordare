@@ -3,6 +3,7 @@
 //   import { abrirBanco } from '../apoyo/banco.mjs';
 //   const b = await abrirBanco({ muestras, ancho: 1920, alto: 1080 });
 //   await b.pagina.goto(b.url('/test/apoyo/banco.html'));  …  await b.cerrar();
+// Si falta libnspr4/libnss3 en el sistema, se buscan en ~/.cache/evocario-nss (paquetes libnspr4 y libnss3 extraídos con dpkg -x).
 // Este Chromium no trae H.264: para videos usa los .webm de las muestras.
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os';
 import { fileURLToPath } from 'node:url'; import { chromium } from 'playwright-core';
@@ -13,7 +14,7 @@ const andar = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (
 function navegador() {
   const base = path.join(os.homedir(), '.cache/ms-playwright');
   const dir = fs.readdirSync(base).filter((d) => d.startsWith('chromium_headless_shell')).sort().at(-1);
-  return andar(path.join(base, dir)).find((f) => /headless_shell$|chrome-headless-shell$/.test(f));
+  return andar(path.join(base, dir)).find((f) => ['headless_shell', 'chrome-headless-shell'].includes(path.basename(f)));
 }
 export async function abrirBanco({ muestras, ancho = 1920, alto = 1080 } = {}) {
   const fotos = muestras ? andar(path.join(muestras, 'fotos')) : []; const musica = muestras ? andar(path.join(muestras, 'musica')) : [];
@@ -34,7 +35,8 @@ export async function abrirBanco({ muestras, ancho = 1920, alto = 1080 } = {}) {
     r.writeHead(200, { ...h, 'content-length': total }); fs.createReadStream(ruta).pipe(r);
   });
   await new Promise((s) => servidor.listen(0, '127.0.0.1', s));
-  const nav = await chromium.launch({ executablePath: navegador(), args: ['--autoplay-policy=no-user-gesture-required'] });
+  const nav = await chromium.launch({ executablePath: navegador(), args: ['--autoplay-policy=no-user-gesture-required'],
+    env: { ...process.env, LD_LIBRARY_PATH: [path.join(os.homedir(), '.cache/evocario-nss'), process.env.LD_LIBRARY_PATH].filter(Boolean).join(':') } });
   const pagina = await nav.newPage({ viewport: { width: ancho, height: alto } }); const errores = [];
   pagina.on('pageerror', (e) => errores.push(String(e))); pagina.on('console', (c) => c.type() === 'error' && errores.push(c.text()));
   return { pagina, errores, url: (p) => `http://127.0.0.1:${servidor.address().port}${p}`, cerrar: async () => { await nav.close(); servidor.closeAllConnections(); servidor.close(); } };

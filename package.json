@@ -4,8 +4,9 @@
   "version": "0.1.0",
   "description": "Marco digital con memoria: muestra todas tus fotos, no siempre las mismas.",
   "author": "DUOTICS",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "private": true,
+  "repository": "github:duotics/evocario",
   "type": "module",
   "main": "src/main/main.js",
   "engines": {
