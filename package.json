@@ -15,6 +15,8 @@
   "scripts": {
     "test": "npm run -s test:nucleo && npm run -s test:interfaz",
     "test:nucleo": "node --test --test-concurrency=4 \"test/nucleo/*.test.js\" \"test/principal/*.test.js\"",
+    "muestras": "node --input-type=module -e \"import('./test/presentacion/apoyo.js').then((m) => console.log(m.muestras()))\"",
+    "pretest:interfaz": "npm run -s muestras",
     "test:interfaz": "node --test --test-concurrency=4 --test-timeout=60000 \"test/presentacion/*.test.js\" \"test/paneles/*.test.js\"",
     "ffmpeg": "node scripts/ffmpeg.mjs",
     "win": "node scripts/win.mjs abrir",

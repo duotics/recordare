@@ -29,4 +29,5 @@ jobs:
         with: { node-version: 24, cache: npm }
       - run: npm ci --no-audit --no-fund
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg python3-pil && npx playwright-core install --with-deps --only-shell chromium
+      - run: npm run muestras # una vez, antes: si no, cada archivo de pruebas genera las suyas a la vez
       - run: node --test --test-concurrency=2 --test-timeout=60000 "test/${{ matrix.parte }}/*.test.js"
