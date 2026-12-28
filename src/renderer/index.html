@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Evocario</title>
+  <link rel="stylesheet" href="estilo/vidrio.css">
+  <link rel="stylesheet" href="estilo/app.css">
+  <link rel="stylesheet" href="presentacion/presentacion.css">
+  <link rel="stylesheet" href="paneles/paneles.css">
+</head>
+<body>
+  <main id="presentacion"></main>
+  <section id="aviso" class="aviso" role="status" hidden>
+    <div class="vidrio aviso__caja">
+      <h1 id="aviso-titulo"></h1>
+      <p id="aviso-texto"></p>
+      <button id="aviso-boton" class="boton boton--principal" type="button">Elegir carpetas</button>
+    </div>
+  </section>
+  <div id="paneles"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

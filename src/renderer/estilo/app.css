@@ -1,0 +1,7 @@
+#presentacion { position: fixed; inset: 0; overflow: hidden; }
+#paneles { position: relative; z-index: 30; }
+.aviso { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: var(--e-5); background: radial-gradient(120% 90% at 50% 110%, rgb(196 112 70 / .55), transparent 60%), radial-gradient(90% 70% at 15% 0%, rgb(52 84 120 / .55), transparent 65%), var(--noche); }
+.aviso__caja { max-width: 520px; padding: var(--e-6); text-align: center; }
+.aviso h1 { margin: 0 0 var(--e-2); font: 600 var(--t-xl)/1.2 var(--letra-titulo); text-wrap: balance; }
+.aviso p { margin: 0 0 var(--e-5); color: var(--texto-2); font-variant-numeric: tabular-nums; }
+.aviso p:last-of-type:has(+ [hidden]) { margin-bottom: 0; }

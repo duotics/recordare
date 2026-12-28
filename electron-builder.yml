@@ -1,0 +1,33 @@
+appId: dev.duotics.evocario
+productName: Evocario
+copyright: Copyright © 2026 DUOTICS
+directories: { output: dist, buildResources: recursos }
+files:
+  - src/**
+  - recursos/icono.png
+  - package.json
+  - LICENSE
+  - '!**/*.map'
+asar: true
+electronLanguages: [es, es-419, en-US]
+electronFuses:
+  runAsNode: false
+  enableCookieEncryption: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+win:
+  target: [{ target: nsis, arch: [x64] }]
+  icon: recursos/icono.ico
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: Evocario
+  installerLanguages: [es_ES, en_US]
+  artifactName: Evocario-Setup-${version}.${ext}
+  deleteAppDataOnUninstall: false
+publish: null

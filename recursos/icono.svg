@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="cielo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22406b"/><stop offset=".5" stop-color="#c9775c"/><stop offset="1" stop-color="#ffcf8f"/></linearGradient>
+    <linearGradient id="canto" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".35" stop-color="#fff" stop-opacity=".18"/><stop offset=".7" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity=".7"/></linearGradient>
+    <linearGradient id="brillo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="fondo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#33507c"/><stop offset="1" stop-color="#151a2b"/></linearGradient>
+    <clipPath id="foto"><rect x="216" y="216" width="592" height="592" rx="128"/></clipPath>
+    <filter id="sombra" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="26" stdDeviation="30" flood-color="#05070f" flood-opacity=".55"/></filter>
+  </defs>
+  <rect x="48" y="48" width="928" height="928" rx="232" fill="url(#fondo)"/>
+  <rect x="55" y="55" width="914" height="914" rx="225" fill="none" stroke="url(#canto)" stroke-width="14"/>
+  <g transform="rotate(-13 512 512)"><rect x="216" y="216" width="592" height="592" rx="128" fill="#fff" fill-opacity=".2" stroke="#fff" stroke-opacity=".35" stroke-width="8"/></g>
+  <g filter="url(#sombra)"><rect x="216" y="216" width="592" height="592" rx="128" fill="url(#cielo)"/></g>
+  <g clip-path="url(#foto)">
+    <circle cx="512" cy="500" r="122" fill="#fff3d6"/>
+    <path d="M216 640c110-96 210-96 300-20s190 60 292-40v240H216z" fill="#7a3550"/>
+    <path d="M216 730c120-70 230-40 320 0s180 30 272-30v130H216z" fill="#2b1f3f"/>
+    <path d="M216 216h592v150C640 470 400 440 216 520z" fill="url(#brillo)" opacity=".55"/>
+  </g>
+  <rect x="222" y="222" width="580" height="580" rx="122" fill="none" stroke="url(#canto)" stroke-width="12"/>
+</svg>
