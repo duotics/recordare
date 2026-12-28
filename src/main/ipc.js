@@ -10,6 +10,7 @@ export function atenderInterfaz({ electron, nucleo, almacen, ventana, escanear, 
   const { ipcMain, dialog, shell, app } = electron;
   const sesion = randomUUID();
   const estado = { preparando: null };
+  const conMiniatura = (elementos) => elementos.map((e) => ({ ...e, miniatura: `medio://miniatura/${e.id}` }));
   const avisar = (canal, dato) => { const v = ventana(); if (v && !v.isDestroyed()) v.webContents.send(canal, dato); };
   const estadoVentana = () => { const v = ventana(); return { completa: v?.isFullScreen() ?? false, maximizada: v?.isMaximized() ?? false }; };
 
@@ -30,9 +31,9 @@ export function atenderInterfaz({ electron, nucleo, almacen, ventana, escanear, 
       .flatMap(([nombre, clave]) => { try { return [{ nombre, ruta: app.getPath(clave) }]; } catch { return []; } }),
     'biblioteca.escanear': () => escanear(),
     'biblioteca.estadisticas': () => nucleo.estadisticas({ tipos: almacen.leer().tipos }),
-    'biblioteca.recientes': (n) => nucleo.recientes(limite(n, 1000, 60)),
-    'biblioteca.ocultas': (n) => nucleo.ocultas(limite(n, 1000, 60)),
-    'biblioteca.problematicos': (n) => nucleo.problematicos(limite(n, 1000, 60)),
+    'biblioteca.recientes': (n) => conMiniatura(nucleo.recientes(limite(n, 1000, 60))),
+    'biblioteca.ocultas': (n) => conMiniatura(nucleo.ocultas(limite(n, 1000, 60))),
+    'biblioteca.problematicos': (n) => conMiniatura(nucleo.problematicos(limite(n, 1000, 60))),
     'biblioteca.reintentar': (ids) => nucleo.reintentar(ids === 'todos' ? 'todos' : lista(ids)),
     'biblioteca.marcar': (id, { favorita, oculta } = {}) => nucleo.marcar(entero(id), {
       ...(typeof favorita === 'boolean' && { favorita }), ...(typeof oculta === 'boolean' && { oculta }) }),

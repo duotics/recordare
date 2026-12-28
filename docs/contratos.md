@@ -91,6 +91,7 @@ biblioteca.reiniciarVuelta() · .borrarHistorial()
 presentacion.siguientes(n, evitar) -> Elemento[] · .preparar(id) · .vista({ id, duracionMs, completa, plantilla })
 presentacion.problema({ id, motivo, detalle })
 biblioteca.problematicos(n) · .reintentar(ids | 'todos')
+// recientes, ocultas y problematicos agregan a cada elemento `miniatura: 'medio://miniatura/<id>'` (JPEG chico; 404 si no se puede)
 musica.lista() -> [{ id, nombre, url: 'medio://musica/<id>' }]
 ventana.estado() -> { completa, maximizada } · .completa(valor?) · .minimizar() · .cerrar() · .alCambiar(cb)
 app.info() -> { version }
@@ -106,6 +107,8 @@ export function crearPresentacion(raiz, { puente, ajustes, alConfigurar, alSinCo
 // paneles/index.js
 export function abrirAsistente(raiz, { puente, ajustes }) -> Promise<ajustes>          // primera vez; no se puede cerrar sin terminar
 export function abrirAjustes(raiz, { puente, ajustes, seccion }) -> Promise<void>       // se resuelve al cerrar; guarda al vuelo
+//   seccion: carpetas | presentacion | orden | video | pantalla | bitacora (o una de sus vistas: recientes | problematicos | ocultas)
+// Al cambiar `carpetas` en ajustes escanea main.js; el asistente llama a escanear() al terminar.
 ```
 
 Módulos compartidos de la interfaz: `estilo/vidrio.css` (fichas de diseño y clases) y `src/shared/ajustes-base.js`.

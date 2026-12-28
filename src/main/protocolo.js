@@ -1,4 +1,4 @@
-// app://evocario/…  sirve la interfaz.  medio://archivo/<id> y medio://musica/<id> sirven los archivos del usuario.
+// app://evocario/…  sirve la interfaz.  medio://archivo/<id>, medio://miniatura/<id> y medio://musica/<id> sirven los del usuario.
 // La interfaz solo conoce identificadores: nunca puede pedir una ruta del disco.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -41,11 +41,17 @@ export function leerRango(cabecera, total) {
   return inicio < total && inicio <= fin ? [inicio, fin] : null;
 }
 
-export function atenderMedios(nucleo) {
+/** miniaturaDe(ruta) -> Promise<Buffer JPEG>; la pone el proceso principal con la caché de miniaturas de Windows. */
+export function atenderMedios(nucleo, { miniaturaDe } = {}) {
   return async (peticion) => {
     const comunes = { 'access-control-allow-origin': ORIGEN, 'accept-ranges': 'bytes', 'x-content-type-options': 'nosniff', 'cache-control': 'no-store' };
     try {
       const url = new URL(peticion.url); const id = decodeURIComponent(url.pathname.slice(1));
+      if (url.hostname === 'miniatura') {
+        const ruta = miniaturaDe && nucleo.rutaDe(Number(id));
+        const jpeg = ruta ? await miniaturaDe(ruta) : null;
+        return jpeg?.length ? new Response(jpeg, { headers: { ...comunes, 'content-type': 'image/jpeg' } }) : vacia(404, comunes);
+      }
       const archivo = url.hostname === 'archivo' ? nucleo.archivoServible(Number(id)) : url.hostname === 'musica' ? nucleo.archivoMusica(id) : null;
       if (!archivo) return vacia(404, comunes);
       const { size: total } = await fs.promises.stat(archivo.ruta);

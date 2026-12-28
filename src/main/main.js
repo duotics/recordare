@@ -7,7 +7,7 @@ import { crearNucleo } from './nucleo/index.js';
 import { ESQUEMAS, ORIGEN, atenderApp, atenderMedios } from './protocolo.js';
 import { crearRegistro } from './registro.js';
 
-const { app, BrowserWindow, Menu, powerSaveBlocker, protocol, screen, session } = electron;
+const { app, BrowserWindow, Menu, nativeImage, powerSaveBlocker, protocol, screen, session } = electron;
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const OCULTA = process.env.EVOCARIO_OCULTA === '1'; // pruebas: ventana fuera de la pantalla y sin foco
 const CADA_ESCANEO = 60 * 60 * 1000;
@@ -35,7 +35,9 @@ async function iniciar() {
   const almacen = crearAlmacenAjustes(path.join(datos, 'ajustes.json'));
   const nucleo = await crearNucleo({ rutaBd: path.join(datos, 'bitacora.db'), carpetaCache: path.join(datos, 'cache-fotos') });
   protocol.handle('app', atenderApp(RAIZ));
-  protocol.handle('medio', atenderMedios(nucleo));
+  protocol.handle('medio', atenderMedios(nucleo, {
+    miniaturaDe: async (ruta) => (await nativeImage.createThumbnailFromPath(ruta, { width: 256, height: 256 })).toJPEG(82),
+  }));
   session.defaultSession.setPermissionRequestHandler((_w, permiso, decidir) => decidir(permiso === 'fullscreen'));
 
   // Pantalla encendida solo mientras la ventana se ve

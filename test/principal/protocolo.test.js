@@ -3,6 +3,7 @@ import { atenderApp, atenderMedios, leerRango } from '../../src/main/protocolo.j
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'evocario-')); test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 const ruta = path.join(tmp, 'a ñ#1.mp4'); fs.writeFileSync(ruta, Buffer.from(Array.from({ length: 100 }, (_, i) => i))); const vacio = path.join(tmp, 'v.jpg'); fs.writeFileSync(vacio, '');
 const medios = atenderMedios({ archivoServible: (id) => ({ 1: { ruta, mime: 'video/mp4' }, 2: { ruta: path.join(tmp, 'no-esta.jpg'), mime: 'image/jpeg' }, 3: { ruta: vacio, mime: 'image/jpeg' } })[id] ?? null, archivoMusica: () => null });
+const mini = atenderMedios({ rutaDe: (id) => (id === 1 ? ruta : null) }, { miniaturaDe: async () => Buffer.from([1, 2, 3]) });
 const pide = (url, range) => medios(new Request(url, range ? { headers: { range } } : undefined)); const bytes = async (r) => [...new Uint8Array(await r.arrayBuffer())];
 
 test('rangos', () => {
@@ -25,4 +26,8 @@ test('ajustes: guarda, relee y sobrevive a un archivo dañado', () => {
   const f = path.join(tmp, 'ajustes.json'); const a = crearAlmacenAjustes(f); a.guardar({ carpetas: [{ ruta: 'C:\\F' }], configurado: true, musica: { volumen: 0.2 } });
   const b = crearAlmacenAjustes(f).leer(); assert.equal(b.configurado, true); assert.equal(b.musica.volumen, 0.2); assert.equal(b.musica.aleatoria, true);
   fs.writeFileSync(f, '{"configurado": tr'); assert.equal(crearAlmacenAjustes(f).leer().configurado, false); assert.ok(fs.existsSync(`${f}.danado`));
+});
+test('miniaturas: chica si existe, 404 si no', async () => {
+  const r = await mini(new Request('medio://miniatura/1')); assert.equal(r.status, 200); assert.equal(r.headers.get('content-type'), 'image/jpeg'); assert.deepEqual(await bytes(r), [1, 2, 3]);
+  assert.equal((await mini(new Request('medio://miniatura/2'))).status, 404); assert.equal((await pide('medio://miniatura/1')).status, 404);
 });
