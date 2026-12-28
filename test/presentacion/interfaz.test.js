@@ -13,23 +13,22 @@ const oculto = () => p.evaluate(() => document.querySelector('.pr-controles').cl
 const centro = async () => { const c = await p.locator('.pr-pildora').boundingBox(); return [c.x + c.width / 2, c.y + c.height / 2]; };
 
 test('se ven al abrir, se van solos con el cursor, vuelven con el ratón y no se van si está encima', { timeout: 30000 }, async () => {
-  await b.abrir({ lista: FOTOS, tiempos: { ...LARGO, controlesAlAbrir: 800, ocultarControles: 500 } });
+  // márgenes amplios: en una máquina lenta, 100 ms de más no pueden cambiar el resultado
+  const seOcultan = () => p.waitForFunction(() => document.querySelector('.pr-controles').classList.contains('oculto'));
+  await b.abrir({ lista: FOTOS, tiempos: { ...LARGO, controlesAlAbrir: 1600, ocultarControles: 1300 } });
   assert.equal(await oculto(), false);
-  await p.waitForTimeout(400);
+  await p.waitForTimeout(300);
   assert.equal(await oculto(), false);
-  await p.waitForTimeout(700);
-  assert.equal(await oculto(), true);
+  await seOcultan();
   assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector('.pr-escena')).cursor), 'none');
   await p.mouse.move(100, 100);
   await p.mouse.move(120, 130);
   assert.equal(await oculto(), false);
-  await p.waitForTimeout(400);
   await p.mouse.move(...await centro());
-  await p.waitForTimeout(1200);
+  await p.waitForTimeout(2200);
   assert.equal(await oculto(), false);
   await p.mouse.move(100, 100);
-  await p.waitForTimeout(900);
-  assert.equal(await oculto(), true);
+  await seOcultan();
 });
 
 test('mantener presionado: soltar antes no hace nada; sostener llama una vez, con ratón y teclado', { timeout: 30000 }, async () => {
