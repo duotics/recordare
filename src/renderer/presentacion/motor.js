@@ -280,6 +280,12 @@ export function crearMotor({ contenedor, puente, ajustes: iniciales, tiempos, az
   }
 
   async function sinContenido(motivo, orden) {
+    // Muchos malos seguidos no son «no hay fotos»: lo que se ve se queda y se sigue probando.
+    if (motivo === 'fallos' && escena) {
+      clearTimeout(reintento);
+      reintento = setTimeout(() => { reintento = 0; if (!pausas.size) avanzarVivo(true); }, tiempos.esperaInicial);
+      return;
+    }
     if (!vacio) {
       if (motivo === 'vacio' && !ajustes.repetir) {
         const s = await puente.biblioteca.estadisticas().catch(() => null);
@@ -298,6 +304,7 @@ export function crearMotor({ contenedor, puente, ajustes: iniciales, tiempos, az
       alMostrar({ elemento: null });
       alVacio(motivo);
     }
+    if (motivo === 'fallos') espera = 0; // quedan archivos por probar: sin alargar la espera
     reintentarLuego();
   }
 
@@ -308,6 +315,8 @@ export function crearMotor({ contenedor, puente, ajustes: iniciales, tiempos, az
     const orden = ++turno;
     cargandoVivo = 0;
     cancelarReloj();
+    clearTimeout(reintento); // quien mira hacia atrás no quiere que un reintento lo adelante
+    reintento = 0;
     const p = pasos[destino];
     if (escena?.paso === p && !escena.descartada) return seguir();
     const medios = (await Promise.all(p.elementos.map((x) => cargar(x, tiempos).catch(() => null)))).filter(Boolean);

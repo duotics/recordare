@@ -160,3 +160,23 @@ test('un solo video: al terminar vuelve a empezar, no se queda en el último cua
   assert.deepEqual(await b.registro('problemas'), []);
   b.sinErrores();
 });
+
+test('30 malos seguidos con una foto en pantalla: se queda, sin aviso ni hueco, y sigue', { timeout: 40000 }, async () => {
+  await b.abrir({ iniciar: false });
+  const { elementos } = await p.evaluate(async () => (await fetch('/api/biblioteca')).json());
+  const fotos = elementos.filter((e) => e.tipo === 'foto' && e.carpeta !== 'Danados' && !/\.heic$/i.test(e.nombre));
+  const [primera, ...resto] = fotos;
+  const ultima = resto.pop();
+  const sanas = new Set([primera.id, ultima.id]);
+  assert.ok(resto.length >= 20);
+  await p.route('**/medio/archivo/*', (r) => (sanas.has(Number(r.request().url().split('/').pop())) ? r.continue() : r.fulfill({ status: 404 })));
+  try {
+    await b.abrir({ tiempos: { ...RAPIDO, esperaInicial: 200 }, lista: [primera.nombre, ...resto.map((e) => e.nombre), ultima.nombre], ajustes: { plantilla: 'completa' } });
+    await b.asentada();
+    await p.evaluate(() => window.vigilarHuecos());
+    await p.waitForFunction((id) => window.presentacion._estado().principal === id, ultima.id, { timeout: 15000 });
+    assert.ok((await b.registro('problemas')).length >= 20);
+    assert.deepEqual(await b.eventos(), []);
+    assert.equal(await p.evaluate(() => window.huecos.malos), 0);
+  } finally { await p.unroute('**/medio/archivo/*'); }
+});
